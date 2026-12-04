@@ -18,8 +18,10 @@ interface AuthProvider {
   routes?: FastifyPluginAsync; // mounted at /api/auth
   close?(): Promise<void>;
 }
-interface AuthUser { id: string; email: string | null; name: string | null }
+interface AuthUser { id: string; email: string | null; emailVerified: boolean; name: string | null }
 ```
+
+`emailVerified` is `true` only when the provider's verified token or session says the user controls `email`. Check it before `email` decides anything (an invite, a rule for a domain): some providers let a user sign up with an address that is not theirs.
 
 `getUser` returns `null` for missing, invalid, or expired credentials and throws only when the provider is unreachable (→ 500).
 
@@ -50,6 +52,7 @@ Verifies Supabase access tokens sent as `Authorization: Bearer <access_token>`.
 - Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
 - Uses `auth.getClaims()`: verified locally against the project JWKS when asymmetric signing keys are enabled (recommended: Dashboard → Project Settings → JWT Keys), otherwise falls back to a request to Supabase Auth.
 - `user_metadata` is editable by the user. It is only used for the display name.
+- `emailVerified` is always `false`: the access token does not say. With **Confirm email** on in the project, a session already means the address was confirmed. To know for one user, call `auth.getUser(token)` and read `email_confirmed_at`.
 <!-- @setup-endif -->
 
 <!-- @setup-if auth=firebase -->
@@ -68,7 +71,7 @@ Verifies Logto access tokens issued for an API resource, using the tenant JWKS (
 
 - Env: `LOGTO_ENDPOINT` (e.g. `https://tenant.logto.app`), `LOGTO_API_RESOURCE` (API resource indicator)
 - Clients must request tokens with the API resource as the `resource`/audience.
-- Access tokens only include `sub` by default. Add `email`/`name` as custom claims in Logto if you need them.
+- Access tokens only include `sub` by default. Add `email`, `email_verified`, and `name` as custom claims in Logto if you need them.
 - Same adapter works for other OIDC providers issuing JWT access tokens (Auth0, Keycloak, Clerk, Cognito): change the issuer and JWKS URL.
 <!-- @setup-endif -->
 

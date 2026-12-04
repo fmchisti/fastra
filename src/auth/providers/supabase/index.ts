@@ -44,6 +44,10 @@ export const createSupabaseAuthProvider = (options: SupabaseAuthOptions = {}): A
       return {
         id: claims.sub,
         email: claims.email ?? null,
+        // The access token does not say. user_metadata has an email_verified, but the user can edit it.
+        // With "Confirm email" on in the project, having a session means the address was confirmed.
+        // To know for one user, call auth.getUser(token) and read email_confirmed_at.
+        emailVerified: false,
         name: typeof name === "string" ? name : null,
       };
     },

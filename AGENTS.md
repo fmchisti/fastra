@@ -173,6 +173,7 @@ It creates every file below with one example call, registers them at the `// @ge
 - Optional user: `onRequest: [optionalAuth]`, then read `request.user` (`AuthUser | null`).
 - Modules depend on `AuthUser` and the middleware only. Never import an auth provider or vendor SDK in a module.
 - Never use provider user metadata (e.g. Supabase `user_metadata`) for identity or authorization: users can edit it.
+- Before `AuthUser.email` decides anything (an invite, a rule for a domain), check `emailVerified`: it is `true` only when the provider's verified token or session says the user controls that address.
 - Scope every query on user-owned data by `userId`. Return 404, not 403, for other users' records so IDs cannot be probed.
 <!-- @setup-endif -->
 <!-- @setup-if auth=none -->

@@ -32,7 +32,21 @@ describe("Firebase auth provider", () => {
 
     const response = await app.inject({ method: "GET", url: "/api/me", headers: bearer("id-token") });
 
-    expect(response.json()).toEqual({ id: "firebase_uid_1", email: "fire@example.com", name: "Fire Base" });
+    expect(response.json()).toEqual({
+      id: "firebase_uid_1",
+      email: "fire@example.com",
+      emailVerified: false,
+      name: "Fire Base",
+    });
+    await app.close();
+  });
+
+  it("says the email is verified only when the token does", async () => {
+    const app = await buildWith(async () => decoded({ email_verified: true }));
+
+    const response = await app.inject({ method: "GET", url: "/api/me", headers: bearer("id-token") });
+
+    expect(response.json()).toMatchObject({ emailVerified: true });
     await app.close();
   });
 

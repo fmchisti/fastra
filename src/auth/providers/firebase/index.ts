@@ -66,6 +66,7 @@ export const createFirebaseAuthProvider = (options: FirebaseAuthOptions = {}): A
         return {
           id: decoded.uid,
           email: decoded.email ?? null,
+          emailVerified: decoded.email_verified === true,
           name: typeof name === "string" ? name : null,
         };
       } catch (error) {
