@@ -377,8 +377,17 @@ export type Selection = { [K in FeatureId]: keyof (typeof features)[K]["options"
 export const FEATURE_IDS = Object.keys(features) as FeatureId[];
 
 /** Always removed after setup unless --keep-setup. */
-// LICENSE and SECURITY.md are Fastra's own: a generated project writes its own
-export const SETUP_PATHS = ["setup", "test/setup", "docs/template.md", "packages", "LICENSE", "SECURITY.md"];
+// LICENSE, SECURITY.md, and CHANGELOG.md are Fastra's own: a generated project writes its own.
+// Its README links to the newest CHANGELOG.md; a copy would stop at the day the project was created.
+export const SETUP_PATHS = [
+  "setup",
+  "test/setup",
+  "docs/template.md",
+  "packages",
+  "LICENSE",
+  "SECURITY.md",
+  "CHANGELOG.md",
+];
 export const SETUP_DEV_DEPENDENCIES = ["@clack/prompts", "tinyglobby", "giget"];
 export const SETUP_SCRIPTS = ["setup:project", "setup:verify", "setup:choices", "build:create"];
 

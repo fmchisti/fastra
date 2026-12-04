@@ -68,6 +68,7 @@ describe("runSetup", () => {
     expect(pkg.name).toBe("shop-api");
     expect(pkg.scripts).not.toHaveProperty("setup:project");
     expect(pkg.devDependencies).not.toHaveProperty("tinyglobby");
+    expect(existsSync(path.join(root, "CHANGELOG.md"))).toBe(false);
   });
 
   it("records which Fastra version the project came from", async () => {

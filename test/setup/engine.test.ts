@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -576,6 +576,16 @@ describe("real features manifest", () => {
       const plan = await planSelection(process.cwd(), selection as Selection, { removeSetup });
       expect(plan.writes.length).toBeGreaterThan(0);
     }
+  });
+
+  it("has a version to stamp projects with, and a CHANGELOG entry for it", async () => {
+    const pkg = (await import("../../package.json", { with: { type: "json" } })).default;
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+    // The stamp is for generated projects: in the template it would be copied into every one of them
+    expect(pkg).not.toHaveProperty("fastra");
+
+    const headings = (await readFile("CHANGELOG.md", "utf8")).split("\n").filter((line) => /^## /.test(line));
+    expect(headings.map((line) => line.split(" ")[1])).toContain(pkg.version);
   });
 
   it("conditional entries reference known features, dependencies, and paths", async () => {
