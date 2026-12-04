@@ -3,6 +3,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { glob } from "tinyglobby";
 import {
+  type AuditIgnore,
   CONDITIONAL,
   CORE_ALLOW_BUILDS,
   CORE_ENV,
@@ -396,21 +397,47 @@ export const allowBuildsFor = (
   return Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)));
 };
 
+/** Advisories `pnpm audit` skips for the selected options (every option when `selection` is omitted). */
+export const auditIgnoreFor = (
+  selection?: Record<string, string>,
+  manifest: Features = features,
+): AuditIgnore[] =>
+  Object.entries(manifest)
+    .flatMap(([feature, entry]) =>
+      selection === undefined
+        ? Object.values(entry.options)
+        : [entry.options[selection[feature] ?? ""]].filter((option) => option !== undefined),
+    )
+    .flatMap((option) => option.auditIgnore ?? []);
+
 const yamlKey = (name: string) => (/^[a-z0-9][\w.-]*$/i.test(name) ? name : `"${name}"`);
 
 /** Minutes a version must have been public before pnpm installs it (3 days). */
 export const MINIMUM_RELEASE_AGE_MINUTES = 4320;
 
 /**
- * pnpm-workspace.yaml of a standalone project: which dependencies may run install scripts, and
- * how old a release must be before it is installed.
+ * pnpm-workspace.yaml of a standalone project: which dependencies may run install scripts, which
+ * advisories `pnpm audit` skips, and how old a release must be before it is installed.
  */
-export const renderWorkspaceYaml = (allowBuilds: Record<string, boolean>): string =>
+export const renderWorkspaceYaml = (
+  allowBuilds: Record<string, boolean>,
+  auditIgnore: AuditIgnore[] = [],
+): string =>
   [
     "# Dependencies allowed to run install scripts (true) or skipped (false). Needs pnpm 10.28+.",
     "allowBuilds:",
     ...Object.entries(allowBuilds).map(([name, allowed]) => `  ${yamlKey(name)}: ${allowed}`),
     "",
+    ...(auditIgnore.length > 0
+      ? [
+          "# Advisories `pnpm audit` does not fail on: ones with no fixed release to move to yet.",
+          "# Remove an entry when its fix is released.",
+          "auditConfig:",
+          "  ignoreCves:",
+          ...auditIgnore.flatMap(({ cve, reason }) => [`    # ${reason}`, `    - ${cve}`]),
+          "",
+        ]
+      : []),
     "# Do not install a version until it has been public for 3 days (in minutes). Most malicious",
     "# releases are caught and removed within that time. Needs pnpm 10.16+.",
     `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_MINUTES}`,
@@ -551,7 +578,7 @@ export const applySelection = async (
   // Missing when the project lives in a monorepo: the workspace root owns pnpm settings
   const workspacePath = path.join(root, "pnpm-workspace.yaml");
   if (existsSync(workspacePath))
-    await writeFile(workspacePath, renderWorkspaceYaml(allowBuildsFor(selection)));
+    await writeFile(workspacePath, renderWorkspaceYaml(allowBuildsFor(selection), auditIgnoreFor(selection)));
 
   // Without a database there are no migrations to run before deploy
   const railwayPath = path.join(root, "railway.json");

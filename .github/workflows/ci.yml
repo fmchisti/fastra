@@ -34,6 +34,23 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  audit:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave the job token in .git/config for later steps to read
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Compares the lockfile with the advisory database; installs nothing. Fails on a high or
+      # critical advisory in what production installs. Fix one by updating the dependency. Only if
+      # no fixed release exists, list it under auditConfig in pnpm-workspace.yaml with the reason.
+      - run: pnpm audit --prod --audit-level high
+
   # @setup-template-only
   setup-matrix:
     name: Every setup combination

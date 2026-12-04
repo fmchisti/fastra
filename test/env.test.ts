@@ -61,6 +61,25 @@ describe("parseEnv", () => {
     );
   });
 
+  it("reads REAL_IP_HEADER as a lowercase header name", () => {
+    expect(parseEnv(validEnv).REAL_IP_HEADER).toBeUndefined();
+    expect(parseEnv({ ...validEnv, REAL_IP_HEADER: "X-Real-IP" }).REAL_IP_HEADER).toBe("x-real-ip");
+    expect(() => parseEnv({ ...validEnv, REAL_IP_HEADER: "x real ip" })).toThrow(/must be a header name/);
+  });
+
+  it("rejects REAL_IP_HEADER=x-forwarded-for, which is a list and belongs to TRUST_PROXY", () => {
+    expect(() => parseEnv({ ...validEnv, REAL_IP_HEADER: "X-Forwarded-For" })).toThrow(/use TRUST_PROXY/);
+  });
+
+  it("rejects REAL_IP_HEADER together with TRUST_PROXY", () => {
+    expect(() => parseEnv({ ...validEnv, REAL_IP_HEADER: "x-real-ip", TRUST_PROXY: "true" })).toThrow(
+      /either TRUST_PROXY or REAL_IP_HEADER/,
+    );
+    expect(parseEnv({ ...validEnv, REAL_IP_HEADER: "x-real-ip", TRUST_PROXY: "false" }).TRUST_PROXY).toBe(
+      false,
+    );
+  });
+
   it("parses CORS_ORIGINS as a list of URLs", () => {
     expect(parseEnv({ ...validEnv, CORS_ORIGINS: "https://a.com, https://b.com" }).CORS_ORIGINS).toEqual([
       "https://a.com",

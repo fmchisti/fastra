@@ -90,7 +90,7 @@ pnpm turbo run dev --filter=api   # or: pnpm --filter api dev
 - Its Dockerfile builds from the monorepo root, where the lockfile is: `docker build -f apps/api/Dockerfile -t api .`. It installs the API and the workspace packages it depends on, then copies a standalone production build with `pnpm deploy`. The root `package.json` needs a `packageManager` field.
 - It needs pnpm 10.28 or later, the first release that reads `allowBuilds`.
 
-**With pnpm, step by step** (no GitHub step):
+**With pnpm, step by step** (no GitHub step). This copies `main` as it is at that moment, not a published commit. To copy a commit you have looked at, name it: `gh:fmchisti/fastra#<commit>`.
 
 ```bash
 pnpm dlx giget@latest gh:fmchisti/fastra my-api
@@ -102,7 +102,7 @@ git init && git add -A && git commit -m "chore: initial project"
 
 Run `setup:project` before `git init`: setup refuses to run while git has uncommitted changes.
 
-**With GitHub** (creates the repository too), using **Use this template** on GitHub, or:
+**With GitHub** (creates the repository too), using **Use this template** on GitHub, or the command below. Both also copy `main` as it is at that moment.
 
 ```bash
 gh repo create my-api --template fmchisti/fastra --private --clone
@@ -120,7 +120,7 @@ pnpm setup:project --name shop-api --auth logto --orm prisma --storage s3 --redi
 
 Run setup in the new project, never in the Fastra repository itself: it deletes the providers you did not choose.
 
-Each `create-fastra` version creates projects from one fixed commit of this repository, not from the latest `main`. Use `pnpm create fastra@latest` to get the newest template.
+Each `create-fastra` version creates projects from one fixed commit of this repository, not from the latest `main`, so it is the way to prefer: a bad push to `main` cannot reach it ([SECURITY.md](./SECURITY.md) describes one). Use `pnpm create fastra@latest` to get the newest template.
 
 Projects do not receive later Fastra changes automatically. To pick up a fix, create a fresh project with the same options and port the changed files.
 
@@ -236,7 +236,7 @@ src/
   index.ts          starts the server, graceful shutdown
   container.ts      dependencies (clients, repositories); tests swap in fakes
   modules/<name>/   feature modules: routes, handler, service, schema, docs
-  lib/              errors, pagination, request id, shutdown, basic auth
+  lib/              errors, pagination, request id, real IP, shutdown, basic auth
   config/           env, logger, swagger
 test/               Vitest: helpers, fakes/, one test file per module
 docs/               provider details
@@ -281,7 +281,12 @@ Built in:
 - **Health checks**: `/api/health` (liveness) and `/api/health/ready` (database, and Redis when used), never rate limited. Readiness reuses its result for `HEALTH_CACHE_SECONDS` (5) and gives each dependency 3 seconds, so calling it in a loop puts no load on the database.
 - **Bounded waits**: a client has `REQUEST_TIMEOUT_SECONDS` (60) to send a request; a request waits at most `DATABASE_CONNECT_TIMEOUT_SECONDS` (5) for a database connection; Postgres cancels statements after `DATABASE_STATEMENT_TIMEOUT_SECONDS` (30).
 - **Security headers** (`@fastify/helmet`), **CORS** from `CORS_ORIGINS`, **rate limiting** per client IP (`RATE_LIMIT_MAX` per `RATE_LIMIT_WINDOW`), including requests to URLs that do not exist.
-- **`TRUST_PROXY=true`** behind Railway, Render, Fly, or a load balancer, so client IPs (rate limits, auth logs) are real, or list the proxy IPs/CIDRs (`10.0.0.0/8`). Leave `false` when exposed directly. Hop counts (`TRUST_PROXY=1`) are rejected at startup: Fastify ignores them.
+- **Client IPs behind a proxy** (rate limits, logs, auth). Set one of these, or every client shares the proxy's address and one rate limit:
+  - `TRUST_PROXY=<the proxy's IPs/CIDRs>` (`10.0.0.0/8`, or the names `loopback`, `linklocal`, `uniquelocal`), for your own Nginx or a load balancer whose addresses you know.
+  - `REAL_IP_HEADER=<header>` on a hosting platform that sends the client IP in its own header and replaces whatever the client put there: `fly-client-ip` (Fly), `cf-connecting-ip` (Cloudflare), `x-real-ip` (Railway). Only for an app that cannot be reached except through that proxy.
+  - `TRUST_PROXY=true` believes `x-forwarded-for` exactly as it arrives. If the proxy adds to the header instead of replacing it, a client chooses its own IP and gets a new rate limit with each request. Use it only after checking your proxy.
+
+  To check a deployment, send a request with made-up `x-forwarded-for` and `x-real-ip` headers: `remoteAddress` in the request log must still be your own address. Leave both unset when clients connect directly. Hop counts (`TRUST_PROXY=1`) are rejected at startup: Fastify ignores them.
 - **Cost guards**: uploads have their own rate limit and presigned upload URLs are bound to the approved size; lists stop at page 500; health-check requests are not logged.
 - **Request IDs**: `x-request-id` is accepted from your proxy or generated, returned on every response, and logged as `requestId`. Authorization and cookie headers are redacted from logs.
 - **API docs** are off in production unless `DOCS_ENABLED=true` (protect them with `DOCS_USERNAME`/`DOCS_PASSWORD`).
@@ -314,10 +319,10 @@ Multi-stage image on `node:22-alpine`, production dependencies only, runs as the
 ### Railway
 
 <!-- @setup-if orm!=none -->
-`railway.json` builds with Railpack, runs `pnpm db:migrate:deploy` before each deploy, health-checks `/api/health/ready`, and drains for 10 seconds. Set `TRUST_PROXY=true`, `CORS_ORIGINS`, and `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
+`railway.json` builds with Railpack, runs `pnpm db:migrate:deploy` before each deploy, health-checks `/api/health/ready`, and drains for 10 seconds. Set `REAL_IP_HEADER=x-real-ip`, `CORS_ORIGINS`, and `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
 <!-- @setup-endif -->
 <!-- @setup-if orm=none -->
-`railway.json` builds with Railpack, health-checks `/api/health/ready`, and drains for 10 seconds. Set `TRUST_PROXY=true` and `CORS_ORIGINS`.
+`railway.json` builds with Railpack, health-checks `/api/health/ready`, and drains for 10 seconds. Set `REAL_IP_HEADER=x-real-ip` and `CORS_ORIGINS`.
 <!-- @setup-endif -->
 <!-- @setup-endif -->
 

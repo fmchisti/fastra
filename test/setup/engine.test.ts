@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   allowBuildsFor,
   allowedOptions,
+  auditIgnoreFor,
   dependenciesWithStalePeers,
   incompatibility,
   pathsToRemove,
@@ -570,6 +571,18 @@ describe("allowBuilds", () => {
   it("matches the template's pnpm-workspace.yaml", async () => {
     const { readFile } = await import("node:fs/promises");
     const file = new URL("../../pnpm-workspace.yaml", import.meta.url);
-    expect(await readFile(file, "utf8")).toBe(renderWorkspaceYaml(allowBuildsFor()));
+    expect(await readFile(file, "utf8")).toBe(renderWorkspaceYaml(allowBuildsFor(), auditIgnoreFor()));
+  });
+
+  it("lists the advisories pnpm audit skips only for the options that bring them", () => {
+    const selection = { auth: "none", orm: "drizzle", storage: "none", redis: "none", deploy: "none" };
+    expect(auditIgnoreFor(selection)).toEqual([]);
+    const prisma = auditIgnoreFor({ ...selection, orm: "prisma" });
+    expect(prisma.map((entry) => entry.cve)).toEqual(["CVE-2026-121707"]);
+
+    expect(renderWorkspaceYaml({ esbuild: false })).not.toContain("auditConfig");
+    expect(renderWorkspaceYaml({ esbuild: false }, [{ cve: "CVE-2026-1", reason: "no fix yet" }])).toContain(
+      "auditConfig:\n  ignoreCves:\n    # no fix yet\n    - CVE-2026-1\n",
+    );
   });
 });

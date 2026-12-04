@@ -17,7 +17,7 @@ const betterAuthEnvSchema = z.object({
 export const BETTER_AUTH_BASE_PATH = "/api/auth";
 
 /**
- * Header carrying the client IP that Fastify resolved (respecting TRUST_PROXY).
+ * Header carrying the client IP that Fastify resolved (respecting TRUST_PROXY and REAL_IP_HEADER).
  * Better Auth reads it for rate limiting and session metadata. Any incoming value
  * is overwritten, so clients cannot spoof it.
  */

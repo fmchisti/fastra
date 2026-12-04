@@ -2,6 +2,7 @@ import type { Readable } from "node:stream";
 
 export interface PutObjectInput {
   key: string;
+  /** A stream must not be flowing yet: the provider reads it when it is ready. */
   body: Readable | Buffer;
   contentType: string;
 }

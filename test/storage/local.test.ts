@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -6,6 +7,8 @@ import { text } from "node:stream/consumers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLocalStorage } from "../../src/storage/providers/local/index.ts";
 import type { StorageProvider } from "../../src/storage/types.ts";
+import { bearer } from "../fakes/auth.ts";
+import { buildTestApp, multipartBody } from "../helpers.ts";
 
 describe("local storage provider", () => {
   let dir: string;
@@ -51,4 +54,28 @@ describe("local storage provider", () => {
   it("does not support presigned uploads", () => {
     expect(storage.createUploadUrl).toBeUndefined();
   });
+
+  // The provider creates the folder before it reads the upload, so the route must not start the stream early
+  it.each([1, 70_000, 3_000_000])(
+    "keeps every byte of a %i byte upload sent through the API",
+    async (size) => {
+      const app = await buildTestApp({ storage });
+      const data = randomBytes(size);
+      const body = multipartBody("file", { filename: "photo.png", contentType: "image/png", data });
+
+      const uploaded = await app.inject({
+        method: "POST",
+        url: "/api/files",
+        payload: body.payload,
+        headers: { ...bearer("alice-token"), ...body.headers },
+      });
+      expect(uploaded.statusCode).toBe(201);
+      const { key } = uploaded.json<{ key: string; size: number }>();
+      expect(uploaded.json()).toMatchObject({ size });
+
+      const downloaded = await app.inject({ url: `/api/files/${key}`, headers: bearer("alice-token") });
+      expect(downloaded.rawPayload.equals(data)).toBe(true);
+      await app.close();
+    },
+  );
 });

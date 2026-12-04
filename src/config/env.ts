@@ -46,10 +46,15 @@ const commaList = z.string().transform((value) =>
 );
 
 /**
- * Fastify `trustProxy`: "false" (default), "true" (trust all), or comma-separated IPs/CIDRs
- * ("10.0.0.0/8,127.0.0.1"). Hop counts are rejected: Fastify 5.12+ ignores them and trusts no proxy.
- * Enable behind a reverse proxy (Railway, Render, Fly, a load balancer) so
- * `request.ip` and rate limiting use the real client address.
+ * Fastify `trustProxy`: how far `x-forwarded-for` is believed when working out `request.ip`
+ * (rate limits, logs, auth).
+ * - "false" (default): not at all. Right when clients connect directly.
+ * - The proxy's IPs/CIDRs, or the names loopback, linklocal, uniquelocal ("10.0.0.0/8,127.0.0.1"):
+ *   only what those addresses added. A client cannot choose its own address.
+ * - "true": all of it. Safe only if the proxy replaces the header. If it adds to what the client
+ *   sent, a client picks its own address, and with it a fresh rate limit.
+ * Hop counts are rejected: Fastify 5.12+ ignores them and trusts no proxy.
+ * On a platform whose proxy addresses you do not know, set REAL_IP_HEADER instead.
  */
 export const TrustProxySchema = z
   .string()
@@ -82,6 +87,18 @@ const coreEnvSchema = z
     // Browser origins allowed by CORS (and Better Auth), comma-separated
     CORS_ORIGINS: commaList.pipe(z.array(z.url("CORS_ORIGINS must be comma-separated URLs"))).default([]),
     TRUST_PROXY: TrustProxySchema,
+    // Header in which the platform's proxy sends the client IP, replacing whatever the client sent
+    // (Railway: x-real-ip, Fly: fly-client-ip, Cloudflare: cf-connecting-ip). Used instead of
+    // TRUST_PROXY. Only for apps that cannot be reached except through that proxy.
+    REAL_IP_HEADER: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9-]+$/, "REAL_IP_HEADER must be a header name, e.g. x-real-ip")
+      .refine((name) => name !== "x-forwarded-for", {
+        message: "x-forwarded-for is a list of addresses: use TRUST_PROXY for it",
+      })
+      .optional(),
 
     // Per-IP request limit for all routes except health checks
     RATE_LIMIT_MAX: z.coerce.number<string>().int().positive().default(300),
@@ -101,6 +118,10 @@ const coreEnvSchema = z
     DOCS_ENABLED: booleanString.optional(),
     DOCS_USERNAME: z.string().min(1).optional(),
     DOCS_PASSWORD: z.string().min(1).optional(),
+  })
+  .refine((env) => env.REAL_IP_HEADER === undefined || env.TRUST_PROXY === false, {
+    path: ["REAL_IP_HEADER"],
+    message: "Set either TRUST_PROXY or REAL_IP_HEADER, not both: each is a way to find the client IP",
   })
   .transform(({ DOCS_ENABLED, ...env }) => ({
     ...env,

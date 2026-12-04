@@ -1,3 +1,5 @@
+import type { Readable } from "node:stream";
+import { finished } from "node:stream/promises";
 import { describe, expect, it, vi } from "vitest";
 import { ownerPrefix } from "../src/modules/files/service.ts";
 import { ALICE, bearer } from "./fakes/auth.ts";
@@ -73,6 +75,24 @@ describe("files routes", () => {
 
     expect(response.statusCode).toBe(413);
     expect(storage.objects.size).toBe(0);
+    await app.close();
+  });
+
+  it("reads the rest of an upload when storage fails, so the request can finish", async () => {
+    const storage = createMemoryStorage();
+    let received: Readable | undefined;
+    storage.put = async ({ body }) => {
+      if (!Buffer.isBuffer(body)) received = body;
+      throw new Error("bucket unavailable");
+    };
+    const app = await buildTestApp({ storage });
+
+    const response = await upload(app, { ...png, data: Buffer.alloc(1024 * 1024) });
+
+    expect(response.statusCode).toBe(500);
+    if (!received) throw new Error("storage.put was not called with a stream");
+    // Never resolves if the upload is left unread
+    await finished(received);
     await app.close();
   });
 

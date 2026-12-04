@@ -13,6 +13,12 @@ export interface EnvEntry {
   comment?: string;
 }
 
+/** An advisory `pnpm audit` skips, and why it cannot be fixed by updating yet. */
+export interface AuditIgnore {
+  cve: string;
+  reason: string;
+}
+
 export interface OptionManifest {
   label: string;
   hint?: string;
@@ -34,6 +40,11 @@ export interface OptionManifest {
    * When selected options disagree, `true` wins.
    */
   allowBuilds?: Record<string, boolean>;
+  /**
+   * Advisories `pnpm audit` (and the CI job that runs it) skips while this option is selected.
+   * Only for one with no fixed release to move to. Remove the entry when the fix is released.
+   */
+  auditIgnore?: AuditIgnore[];
   /**
    * Other features this option depends on: `{ orm: ["drizzle", "prisma"] }` means the option
    * can only be selected together with one of those ORMs. Setup hides incompatible options.
@@ -226,6 +237,13 @@ export const features = {
         dependencies: ["@prisma/client", "@prisma/adapter-pg", "prisma"],
         // Downloads the schema engine used by prisma migrate
         allowBuilds: { prisma: true, "@prisma/engines": true },
+        auditIgnore: [
+          {
+            cve: "CVE-2026-121707",
+            reason:
+              "effect (ReDoS in Schema.TemplateLiteral): @prisma/config 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, to read its own config file",
+          },
+        ],
         env: databaseEnv,
         scripts: {
           postinstall: "prisma generate",
@@ -333,7 +351,7 @@ export const features = {
         nextSteps: [
           // biome-ignore lint/suspicious/noTemplateCurlyInString: Railway reference variable syntax
           "Railway: add a Postgres service and set DATABASE_URL=${{Postgres.DATABASE_URL}}",
-          "Railway: set TRUST_PROXY=true and CORS_ORIGINS to your frontend URL",
+          "Railway: set REAL_IP_HEADER=x-real-ip and CORS_ORIGINS to your frontend URL",
         ],
       },
       none: {
@@ -431,7 +449,14 @@ export const CORE_ENV: EnvEntry[] = [
   {
     key: "TRUST_PROXY",
     example: "false",
-    comment: "true behind a reverse proxy/load balancer (Railway, Render, Fly), so client IPs are real",
+    comment:
+      "Behind your own proxy or load balancer: its IPs/CIDRs (10.0.0.0/8). true lets a client fake its IP unless the proxy replaces x-forwarded-for",
+  },
+  {
+    key: "REAL_IP_HEADER",
+    example: "",
+    comment:
+      "On a hosting platform, instead of TRUST_PROXY: the header with the client IP (Railway x-real-ip, Fly fly-client-ip, Cloudflare cf-connecting-ip)",
   },
   {
     key: "RATE_LIMIT_MAX",
