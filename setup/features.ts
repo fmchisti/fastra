@@ -480,6 +480,10 @@ export const CORE_ENV: EnvEntry[] = [
     comment: "/api/health/ready reuses its result this long, so probes cannot load the database",
   },
   { key: "DOCS_ENABLED", example: "", comment: "Swagger UI at /api/docs. Default: on, except in production" },
-  { key: "DOCS_USERNAME", example: "", comment: "When both set, /api/docs requires HTTP Basic Auth" },
+  {
+    key: "DOCS_USERNAME",
+    example: "",
+    comment: "When both set, /api/docs requires HTTP Basic Auth. Setting only one is an error",
+  },
   { key: "DOCS_PASSWORD", example: "" },
 ];

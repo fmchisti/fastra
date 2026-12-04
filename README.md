@@ -289,7 +289,7 @@ Built in:
   To check a deployment, send a request with made-up `x-forwarded-for` and `x-real-ip` headers: `remoteAddress` in the request log must still be your own address. Leave both unset when clients connect directly. Hop counts (`TRUST_PROXY=1`) are rejected at startup: Fastify ignores them.
 - **Cost guards**: uploads have their own rate limit and presigned upload URLs are bound to the approved size; lists stop at page 500; health-check requests are not logged.
 - **Request IDs**: `x-request-id` is accepted from your proxy or generated, returned on every response, and logged as `requestId`. Authorization and cookie headers are redacted from logs.
-- **API docs** are off in production unless `DOCS_ENABLED=true` (protect them with `DOCS_USERNAME`/`DOCS_PASSWORD`).
+- **API docs** are off in production unless `DOCS_ENABLED=true` (protect them with `DOCS_USERNAME` and `DOCS_PASSWORD`; the app does not start with only one of the two set).
 <!-- @setup-if orm!=none -->
 - **Migrations without dev tools**: `pnpm db:migrate:deploy`.
 <!-- @setup-endif -->
