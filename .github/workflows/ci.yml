@@ -97,6 +97,8 @@ jobs:
         working-directory: ${{ runner.temp }}/shop-api
         run: |
           test "$(node -p "require('./package.json').name")" = "shop-api"
+          # The project records the Fastra version it came from
+          test "$(node -p "require('./package.json').fastra.version")" = "$(node -p "require('$GITHUB_WORKSPACE/package.json').version")"
           test ! -e setup && test ! -e packages
           test -z "$(git status --porcelain)"
           # Drizzle project: the Prisma peer of drizzle-orm must not stay in the lockfile

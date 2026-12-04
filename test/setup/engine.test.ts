@@ -290,6 +290,11 @@ describe("applySelection", () => {
 
     await applySelection(root, chosen, { removeSetup: true, projectName: "shop-api" });
     expect(await filesOf(root)).toEqual(await filesOf(atOnce));
+    // The second pass reads a package.json whose version is already the project's
+    expect(JSON.parse((await filesOf(root))["package.json"] ?? "")).toMatchObject({
+      version: "0.1.0",
+      fastra: { version: "1.0.0" },
+    });
   });
 
   it("plans without touching the folder", async () => {
@@ -446,6 +451,34 @@ describe("updatePackageJson", () => {
       "db:generate": "x generate",
     });
     expect(result.devDependencies).toHaveProperty("@clack/prompts");
+  });
+});
+
+describe("template stamp", () => {
+  const template = { name: "fastra", version: "1.4.0", scripts: {}, dependencies: {}, devDependencies: {} };
+  const apply = (pkg: Parameters<typeof updatePackageJson>[0], removeSetup: boolean) =>
+    updatePackageJson(pkg, { auth: "a", orm: "x" }, { removeSetup, projectName: "shop-api" }, manifest, []);
+
+  it("records Fastra's version, which the project's own version replaces", () => {
+    expect(apply(template, true)).toMatchObject({ version: "0.1.0", fastra: { version: "1.4.0" } });
+  });
+
+  it("keeps the stamp on a later pass, when the version is the project's", () => {
+    const kept = apply(template, false);
+
+    expect(apply(kept, true).fastra).toEqual({ version: "1.4.0" });
+  });
+
+  it("keeps the commit create-fastra recorded before setup ran", () => {
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+
+    expect(apply({ ...template, fastra: { commit } }, true).fastra).toEqual({ version: "1.4.0", commit });
+  });
+
+  it("stamps a project that keeps the template's name too", () => {
+    const result = updatePackageJson(template, { auth: "a", orm: "x" }, { removeSetup: true }, manifest, []);
+
+    expect(result).toMatchObject({ name: "fastra", version: "1.4.0", fastra: { version: "1.4.0" } });
   });
 });
 

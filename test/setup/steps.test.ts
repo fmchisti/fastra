@@ -48,6 +48,8 @@ const recorder = (failOn?: string, before?: (line: string) => Promise<void>) => 
 const packageOf = async (root: string) =>
   JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as {
     name: string;
+    version: string;
+    fastra?: { version?: string; commit?: string };
     scripts: Record<string, string>;
     devDependencies: Record<string, string>;
   };
@@ -66,6 +68,27 @@ describe("runSetup", () => {
     expect(pkg.name).toBe("shop-api");
     expect(pkg.scripts).not.toHaveProperty("setup:project");
     expect(pkg.devDependencies).not.toHaveProperty("tinyglobby");
+  });
+
+  it("records which Fastra version the project came from", async () => {
+    const root = await template();
+
+    await runSetup(root, options, recorder().io);
+
+    // The project starts at its own version; the template's (1.0.0 in this fixture) is kept apart
+    expect(await packageOf(root)).toMatchObject({ version: "0.1.0", fastra: { version: "1.0.0" } });
+  });
+
+  it("keeps the commit create-fastra wrote into package.json before setup", async () => {
+    const root = await template();
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    const pkgPath = path.join(root, "package.json");
+    const downloaded = JSON.parse(await readFile(pkgPath, "utf8")) as Record<string, unknown>;
+    await writeFile(pkgPath, `${JSON.stringify({ ...downloaded, fastra: { commit } }, null, 2)}\n`);
+
+    await runSetup(root, options, recorder().io);
+
+    expect((await packageOf(root)).fastra).toEqual({ version: "1.0.0", commit });
   });
 
   it("keeps the setup tool and the choices when a step fails", async () => {
@@ -128,6 +151,7 @@ describe("runSetup", () => {
     expect(existsSync(path.join(root, "setup/cli.ts"))).toBe(true);
     expect(await readFile(path.join(root, "AGENTS.md"), "utf8")).toContain("@setup-template-only");
     expect(await readState(root)).toMatchObject({ databaseDone: true });
+    expect((await packageOf(root)).fastra).toEqual({ version: "1.0.0" });
 
     const { commands, io } = recorder();
     await runSetup(root, options, io);
@@ -135,6 +159,8 @@ describe("runSetup", () => {
     // Migrations and the example module were created by the first run
     expect(commands).toEqual([INSTALL, INSTALL, FORMAT, TYPE_CHECK]);
     expect(await filesOf(root)).toEqual(await filesOf(straight));
+    // By now package.json's version is the project's: the stamp is the one the first run wrote
+    expect(await packageOf(root)).toMatchObject({ version: "0.1.0", fastra: { version: "1.0.0" } });
   });
 
   it("names the commands that are left when a step fails after the tool is gone", async () => {
