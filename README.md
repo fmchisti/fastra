@@ -90,7 +90,7 @@ pnpm turbo run dev --filter=api   # or: pnpm --filter api dev
 - Its Dockerfile builds from the monorepo root, where the lockfile is: `docker build -f apps/api/Dockerfile -t api .`. It installs the API and the workspace packages it depends on, then copies a standalone production build with `pnpm deploy`. The root `package.json` needs a `packageManager` field.
 - It needs pnpm 10.28 or later, the first release that reads `allowBuilds`.
 
-**With pnpm, step by step** (no GitHub step):
+**With pnpm, step by step** (no GitHub step). This copies `main` as it is at that moment, not a published commit. To copy a commit you have looked at, name it: `gh:fmchisti/fastra#<commit>`.
 
 ```bash
 pnpm dlx giget@latest gh:fmchisti/fastra my-api
@@ -102,7 +102,7 @@ git init && git add -A && git commit -m "chore: initial project"
 
 Run `setup:project` before `git init`: setup refuses to run while git has uncommitted changes.
 
-**With GitHub** (creates the repository too), using **Use this template** on GitHub, or:
+**With GitHub** (creates the repository too), using **Use this template** on GitHub, or the command below. Both also copy `main` as it is at that moment.
 
 ```bash
 gh repo create my-api --template fmchisti/fastra --private --clone
@@ -120,7 +120,7 @@ pnpm setup:project --name shop-api --auth logto --orm prisma --storage s3 --redi
 
 Run setup in the new project, never in the Fastra repository itself: it deletes the providers you did not choose.
 
-Each `create-fastra` version creates projects from one fixed commit of this repository, not from the latest `main`. Use `pnpm create fastra@latest` to get the newest template.
+Each `create-fastra` version creates projects from one fixed commit of this repository, not from the latest `main`, so it is the way to prefer: a bad push to `main` cannot reach it ([SECURITY.md](./SECURITY.md) describes one). Use `pnpm create fastra@latest` to get the newest template.
 
 Projects do not receive later Fastra changes automatically. To pick up a fix, create a fresh project with the same options and port the changed files.
 
