@@ -18,8 +18,10 @@ interface AuthProvider {
   routes?: FastifyPluginAsync; // mounted at /api/auth
   close?(): Promise<void>;
 }
-interface AuthUser { id: string; email: string | null; name: string | null }
+interface AuthUser { id: string; email: string | null; emailVerified: boolean; name: string | null }
 ```
+
+`emailVerified` is `true` only when the provider's verified token or session says the user controls `email`. Check it before `email` decides anything (an invite, a rule for a domain): some providers let a user sign up with an address that is not theirs.
 
 `getUser` returns `null` for missing, invalid, or expired credentials and throws only when the provider is unreachable (→ 500).
 
@@ -50,6 +52,7 @@ Verifies Supabase access tokens sent as `Authorization: Bearer <access_token>`.
 - Env: `SUPABASE_URL`, `SUPABASE_ANON_KEY`
 - Uses `auth.getClaims()`: verified locally against the project JWKS when asymmetric signing keys are enabled (recommended: Dashboard → Project Settings → JWT Keys), otherwise falls back to a request to Supabase Auth.
 - `user_metadata` is editable by the user. It is only used for the display name.
+- `emailVerified` is always `false`: the access token does not say. With **Confirm email** on in the project, a session already means the address was confirmed. To know for one user, call `auth.getUser(token)` and read `email_confirmed_at`.
 <!-- @setup-endif -->
 
 <!-- @setup-if auth=firebase -->
@@ -58,7 +61,8 @@ Verifies Supabase access tokens sent as `Authorization: Bearer <access_token>`.
 Verifies Firebase ID tokens (`Authorization: Bearer <idToken>` from `user.getIdToken()`).
 
 - Env: `FIREBASE_PROJECT_ID`. `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` only if you call other Admin APIs.
-- Token errors (`auth/*`) → 401. Other errors → 500.
+- `FIREBASE_CHECK_REVOKED=true` also rejects revoked tokens and tokens of disabled or deleted users. Without it they stay valid until they expire (up to an hour). It costs one call to Firebase per request and needs credentials: the two variables above, or the ones Google Cloud provides.
+- A token that is invalid, expired, or (with the check on) revoked → 401. Other errors, including wrong credentials or missing permissions → 500, so a wrong setup does not look like every user having a bad token.
 <!-- @setup-endif -->
 
 <!-- @setup-if auth=logto -->
@@ -68,7 +72,7 @@ Verifies Logto access tokens issued for an API resource, using the tenant JWKS (
 
 - Env: `LOGTO_ENDPOINT` (e.g. `https://tenant.logto.app`), `LOGTO_API_RESOURCE` (API resource indicator)
 - Clients must request tokens with the API resource as the `resource`/audience.
-- Access tokens only include `sub` by default. Add `email`/`name` as custom claims in Logto if you need them.
+- Access tokens only include `sub` by default. Add `email`, `email_verified`, and `name` as custom claims in Logto if you need them.
 - Same adapter works for other OIDC providers issuing JWT access tokens (Auth0, Keycloak, Clerk, Cognito): change the issuer and JWKS URL.
 <!-- @setup-endif -->
 
@@ -146,7 +150,7 @@ The files module (`/api/files`) generates keys as `<userId>/<uuid>.<ext>`, allow
 - `POST /api/files/upload-url` takes `{ filename, contentType, size }` and returns a presigned PUT URL. Content type and size are signed: the bucket rejects another type or another size, so a URL cannot be used to store a larger file than the API approved. Configure bucket CORS for browser uploads.
 - Add a lifecycle rule to the bucket that aborts incomplete multipart uploads after a day (S3: `AbortIncompleteMultipartUpload`). Interrupted uploads otherwise stay in the bucket, invisible and billed.
 - Uploads are not recorded in the database, so there is no per-user storage quota. Add a table of uploaded keys and sizes if you need one.
-- Local development: `docker compose --profile minio up -d`, see comments in `docker-compose.yml`.
+- Local development: `docker compose --profile s3 up -d` starts [RustFS](https://github.com/rustfs/rustfs), an S3-compatible server, on `localhost:9000`. The comments in `docker-compose.yml` have the env values and the console address for creating the bucket.
 <!-- @setup-endif -->
 
 <!-- @setup-if storage=local -->

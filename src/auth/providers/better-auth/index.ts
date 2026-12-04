@@ -107,6 +107,7 @@ export const createBetterAuthProvider = (
       return {
         id: session.user.id,
         email: session.user.email,
+        emailVerified: session.user.emailVerified,
         name: session.user.name || null,
       };
     },

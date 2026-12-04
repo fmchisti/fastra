@@ -29,6 +29,7 @@ import {
   findWorkspaceRoot,
   isVersionBelow,
   isWorkspacePackage,
+  leftoverBuildsNote,
   settleAllowBuilds,
   suggestPackageDir,
   turboPackageConfig,
@@ -305,13 +306,19 @@ const main = async () => {
   // 4. Install and build the project from the answers
   p.log.step("Installing dependencies");
   // Adding a workspace package always changes the root lockfile; CI environments default to frozen
-  const installed = (await run("pnpm", ["install", "--no-frozen-lockfile"], target)) === 0;
+  let installed = false;
   let setupDone = false;
-  if (installed) {
-    p.log.step("Creating your project");
-    const setupCode = await run("pnpm", ["setup:project", ...setupArgs], target);
-    // Setup deletes itself when it finishes; if it is still there, it was cancelled or failed
-    setupDone = setupCode === 0 && !existsSync(path.join(target, "setup"));
+  try {
+    installed = (await run("pnpm", ["install", "--no-frozen-lockfile"], target)) === 0;
+    if (installed) {
+      p.log.step("Creating your project");
+      const setupCode = await run("pnpm", ["setup:project", ...setupArgs], target);
+      // Setup deletes itself when it finishes; if it is still there, it was cancelled or failed
+      setupDone = setupCode === 0 && !existsSync(path.join(target, "setup"));
+    }
+  } catch (error) {
+    // pnpm could not be started at all
+    fail(`${errorMessage(error)}${leftoverBuildsNote(addedBuilds)}`);
   }
 
   if (setupDone && addedBuilds.length > 0) {
@@ -320,12 +327,17 @@ const main = async () => {
       settleAllowBuilds(await readFile(workspaceYamlPath, "utf8"), addedBuilds, neededBuilds),
     );
   }
+  // Stopping here leaves the first install's approvals in the monorepo's file: the commands below need them
   if (!installed) {
     fail(
-      `pnpm install failed. Fix the error, then run: cd ${relative} && pnpm install && pnpm setup:project`,
+      `pnpm install failed. Fix the error, then run: cd ${relative} && pnpm install && pnpm setup:project${leftoverBuildsNote(addedBuilds)}`,
     );
   }
-  if (!setupDone) fail(`Setup did not finish. Run it again with: cd ${relative} && pnpm setup:project`);
+  if (!setupDone) {
+    fail(
+      `Setup did not finish. Run it again with: cd ${relative} && pnpm setup:project${leftoverBuildsNote(addedBuilds)}`,
+    );
+  }
 
   const usesTurbo = workspaceRoot ? await addTurboConfig(target, workspaceRoot) : false;
 

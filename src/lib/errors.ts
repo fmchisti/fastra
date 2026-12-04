@@ -33,6 +33,20 @@ const resolveStatusCode = (error: FastifyError): number => {
   return typeof statusCode === "number" && statusCode >= 400 && statusCode < 600 ? statusCode : 500;
 };
 
+/**
+ * Whether the message was written for clients: an HttpError, or one of Fastify's and its plugins'
+ * own errors (their codes start with FST_). An error from anywhere else that happens to carry a
+ * 4xx status (an SDK's, a body stream that broke) can name accounts, keys, or URLs.
+ */
+const hasClientMessage = (error: FastifyError): boolean =>
+  error instanceof HttpError || (typeof error.code === "string" && error.code.startsWith("FST_"));
+
+const clientMessage = (error: FastifyError, statusCode: number): string => {
+  // Never leak internal error messages to clients
+  if (statusCode >= 500) return "An unexpected error occurred";
+  return hasClientMessage(error) ? error.message : statusText(statusCode);
+};
+
 export const errorHandler = (
   error: FastifyError,
   request: FastifyRequest,
@@ -63,11 +77,7 @@ export const errorHandler = (
     request.log.warn({ err: error }, error.message);
   }
 
-  const body: ErrorResponse = {
-    error: statusText(statusCode),
-    // Never leak internal error messages to clients
-    message: statusCode >= 500 ? "An unexpected error occurred" : error.message,
-  };
+  const body: ErrorResponse = { error: statusText(statusCode), message: clientMessage(error, statusCode) };
   return reply.status(statusCode).send(body);
 };
 

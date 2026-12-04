@@ -50,7 +50,18 @@ describe("Logto auth provider", () => {
     const response = await me(await sign());
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ id: "logto_user_1", email: "logto@example.com", name: null });
+    expect(response.json()).toEqual({
+      id: "logto_user_1",
+      email: "logto@example.com",
+      emailVerified: false,
+      name: null,
+    });
+  });
+
+  it("says the email is verified when the token has that claim", async () => {
+    const response = await me(await sign({ email_verified: true }));
+
+    expect(response.json()).toMatchObject({ emailVerified: true });
   });
 
   it.each([

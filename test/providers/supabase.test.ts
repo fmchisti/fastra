@@ -40,11 +40,19 @@ const buildWith = (getClaims: (token: string) => Promise<ClaimsResult>) =>
 
 describe("Supabase auth provider", () => {
   it("maps verified claims to the user", async () => {
-    const app = await buildWith(async () => claimsResult({ user_metadata: { full_name: "Supa Base" } }));
+    const app = await buildWith(async () =>
+      claimsResult({ user_metadata: { full_name: "Supa Base", email_verified: true } }),
+    );
 
     const response = await app.inject({ method: "GET", url: "/api/me", headers: bearer("token") });
 
-    expect(response.json()).toEqual({ id: USER_ID, email: "supa@example.com", name: "Supa Base" });
+    expect(response.json()).toEqual({
+      id: USER_ID,
+      email: "supa@example.com",
+      // Never from user_metadata, which the user can edit
+      emailVerified: false,
+      name: "Supa Base",
+    });
     await app.close();
   });
 

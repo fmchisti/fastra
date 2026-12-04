@@ -181,13 +181,13 @@ pnpm dev
 | `pnpm check` / `pnpm check:fix` | Lint + format check (Biome) / apply fixes |
 | `pnpm test` / `pnpm test:watch` / `pnpm test:coverage` | Unit, integration, and type tests / watch mode / coverage report in `coverage/` |
 | `pnpm gen:client <name>` | Scaffold a module that calls an external API: typed client, route, fake client, tests |
-| `pnpm routes` | List every route with its auth requirement and summary (no database needed) |
+| `pnpm routes` | List every route with what it does without credentials, and its summary. Exits 1 if a route's docs say otherwise (no database needed) |
 | `pnpm verify` | `check:fix`, `type-check`, and `test`: run before every commit |
 | `pnpm env:init` | Create `.env` from `.env.example` with generated secrets |
 | `pnpm hooks:install` | Optional pre-commit hook: Biome on staged files (`.githooks/`) |
 
 <!-- @setup-if orm!=none|redis!=none|storage=s3 -->
-Local services: `pnpm db:up` / `pnpm db:down` (Docker).
+Local services: `pnpm db:up` / `pnpm db:down` (Docker). Their ports are published on `127.0.0.1` only, because the passwords in `docker-compose.yml` are public defaults.
 <!-- @setup-endif -->
 <!-- @setup-if orm!=none -->
 
@@ -201,7 +201,7 @@ Database:
 - `pnpm db:migrate:deploy`: apply migrations in production (after `pnpm build`)
 - `pnpm db:studio`: browse the database
 - `pnpm db:seed`: development data from `scripts/seed.ts`
-- `pnpm db:reset`: **deletes all local Docker data** (Postgres, Redis, MinIO volumes), starts the services again, and applies migrations
+- `pnpm db:reset`: **deletes all local Docker data** (the Postgres, Redis, and local S3 volumes), starts the services again, and applies migrations
 <!-- @setup-endif -->
 
 <!-- @setup-if orm!=none -->
@@ -289,7 +289,7 @@ Built in:
   To check a deployment, send a request with made-up `x-forwarded-for` and `x-real-ip` headers: `remoteAddress` in the request log must still be your own address. Leave both unset when clients connect directly. Hop counts (`TRUST_PROXY=1`) are rejected at startup: Fastify ignores them.
 - **Cost guards**: uploads have their own rate limit and presigned upload URLs are bound to the approved size; lists stop at page 500; health-check requests are not logged.
 - **Request IDs**: `x-request-id` is accepted from your proxy or generated, returned on every response, and logged as `requestId`. Authorization and cookie headers are redacted from logs.
-- **API docs** are off in production unless `DOCS_ENABLED=true` (protect them with `DOCS_USERNAME`/`DOCS_PASSWORD`).
+- **API docs** are off in production unless `DOCS_ENABLED=true` (protect them with `DOCS_USERNAME` and `DOCS_PASSWORD`; the app does not start with only one of the two set).
 <!-- @setup-if orm!=none -->
 - **Migrations without dev tools**: `pnpm db:migrate:deploy`.
 <!-- @setup-endif -->
@@ -313,7 +313,7 @@ docker run --rm --env-file .env api pnpm db:migrate:deploy
 docker run --env-file .env -p 3000:3000 api
 ```
 
-Multi-stage image on `node:22-alpine`, production dependencies only, runs as the `node` user, with a `HEALTHCHECK`. CI builds the image, runs migrations against Postgres, calls the API, and checks that `docker stop` exits cleanly.
+Multi-stage image on `node:22-alpine` (pinned to a digest, which Dependabot updates), production dependencies only, runs as the `node` user, with a `HEALTHCHECK`. CI builds the image, runs migrations against Postgres, calls the API, and checks that `docker stop` exits cleanly.
 <!-- @setup-if deploy=railway -->
 
 ### Railway

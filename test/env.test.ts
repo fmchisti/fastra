@@ -95,6 +95,26 @@ describe("parseEnv", () => {
   });
 });
 
+describe("docs credentials", () => {
+  it("accepts both or neither", () => {
+    expect(parseEnv({ ...validEnv, DOCS_USERNAME: "docs", DOCS_PASSWORD: "secret" }).DOCS_PASSWORD).toBe(
+      "secret",
+    );
+    expect(parseEnv(validEnv).DOCS_USERNAME).toBeUndefined();
+  });
+
+  // With one of them missing the docs would be served without asking for a password
+  it.each([
+    ["DOCS_USERNAME", { DOCS_USERNAME: "docs" }],
+    ["DOCS_PASSWORD", { DOCS_PASSWORD: "secret" }],
+    ["DOCS_USERNAME and an empty DOCS_PASSWORD", { DOCS_USERNAME: "docs", DOCS_PASSWORD: "" }],
+  ])("rejects only %s", (_case, credentials) => {
+    expect(() => parseEnv({ ...validEnv, ...credentials })).toThrow(
+      /Set both DOCS_USERNAME and DOCS_PASSWORD/,
+    );
+  });
+});
+
 describe("exitWithEnvError", () => {
   it("prints the problems without a stack trace and exits 1", () => {
     const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);

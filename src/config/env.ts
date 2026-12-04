@@ -115,6 +115,7 @@ const coreEnvSchema = z
 
     // API docs: enabled by default except in production.
     // When DOCS_USERNAME and DOCS_PASSWORD are set, /api/docs requires HTTP Basic Auth.
+    // Only one of them is an error: the docs would be served without asking for a password.
     DOCS_ENABLED: booleanString.optional(),
     DOCS_USERNAME: z.string().min(1).optional(),
     DOCS_PASSWORD: z.string().min(1).optional(),
@@ -122,6 +123,11 @@ const coreEnvSchema = z
   .refine((env) => env.REAL_IP_HEADER === undefined || env.TRUST_PROXY === false, {
     path: ["REAL_IP_HEADER"],
     message: "Set either TRUST_PROXY or REAL_IP_HEADER, not both: each is a way to find the client IP",
+  })
+  .refine((env) => (env.DOCS_USERNAME === undefined) === (env.DOCS_PASSWORD === undefined), {
+    path: ["DOCS_PASSWORD"],
+    message:
+      "Set both DOCS_USERNAME and DOCS_PASSWORD, or neither: with only one, /api/docs asks for no password",
   })
   .transform(({ DOCS_ENABLED, ...env }) => ({
     ...env,

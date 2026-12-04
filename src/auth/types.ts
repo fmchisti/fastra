@@ -6,6 +6,12 @@ export interface AuthUser {
   /** Stable user id from the auth provider (Better Auth id, Supabase/Logto `sub`, Firebase `uid`). */
   id: string;
   email: string | null;
+  /**
+   * Whether the provider confirmed that the user controls `email`. `false` also when the provider's
+   * token does not say. Check it before `email` decides anything (an invite, a rule for a domain):
+   * some providers let a user sign up with an address that is not theirs.
+   */
+  emailVerified: boolean;
   name: string | null;
 }
 

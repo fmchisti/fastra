@@ -160,6 +160,12 @@ export const features = {
             comment: "Optional: service account, needed for other Admin APIs",
           },
           { key: "FIREBASE_PRIVATE_KEY", example: "", comment: "Optional: keep \\n escapes on one line" },
+          {
+            key: "FIREBASE_CHECK_REVOKED",
+            example: "",
+            comment:
+              "true: also reject revoked tokens and disabled users. One call to Firebase per request, needs the credentials above",
+          },
         ],
       },
       logto: {
@@ -287,7 +293,11 @@ export const features = {
             example: "",
             comment: "Only for S3-compatible services (R2, MinIO, Railway)",
           },
-          { key: "S3_FORCE_PATH_STYLE", example: "false", comment: "true for MinIO" },
+          {
+            key: "S3_FORCE_PATH_STYLE",
+            example: "false",
+            comment: "true for the local server in docker-compose.yml, and MinIO",
+          },
           {
             key: "S3_ACCESS_KEY_ID",
             example: "",
@@ -421,7 +431,7 @@ export const CONDITIONAL: ConditionalManifest[] = [
     ],
   },
   {
-    // Docker Compose only runs local Postgres, Redis, and MinIO
+    // Docker Compose only runs local Postgres, Redis, and the S3 server
     keepWhen: "orm!=none|redis!=none|storage=s3",
     paths: ["docker-compose.yml"],
     scripts: ["db:up", "db:down"],
@@ -480,6 +490,10 @@ export const CORE_ENV: EnvEntry[] = [
     comment: "/api/health/ready reuses its result this long, so probes cannot load the database",
   },
   { key: "DOCS_ENABLED", example: "", comment: "Swagger UI at /api/docs. Default: on, except in production" },
-  { key: "DOCS_USERNAME", example: "", comment: "When both set, /api/docs requires HTTP Basic Auth" },
+  {
+    key: "DOCS_USERNAME",
+    example: "",
+    comment: "When both set, /api/docs requires HTTP Basic Auth. Setting only one is an error",
+  },
   { key: "DOCS_PASSWORD", example: "" },
 ];

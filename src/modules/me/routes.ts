@@ -6,6 +6,7 @@ import { ErrorResponseSchema } from "../../lib/errors.ts";
 export const MeResponseSchema = z.object({
   id: z.string(),
   email: z.string().nullable(),
+  emailVerified: z.boolean(),
   name: z.string().nullable(),
 });
 

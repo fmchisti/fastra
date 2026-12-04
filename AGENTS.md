@@ -111,13 +111,13 @@ pnpm verify
 
 - Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int`, `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
 <!-- @setup-if auth!=none -->
-- Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write.
+- Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write: its POST, PATCH, and DELETE routes then each get a smaller rate limit than the global one.
 <!-- @setup-endif -->
 <!-- @setup-if auth=none -->
-- This project has no auth, so generated resources are public (no `userId`). Add auth to the routes before exposing write access publicly.
+- This project has no auth, so generated resources are public (no `userId`), and their POST, PATCH, and DELETE routes each get a smaller rate limit than the global one. Add auth to the routes before exposing write access publicly.
 <!-- @setup-endif -->
 - List route: pagination only by default. `--search name,description` adds `?search=` (case-insensitive, text fields), `--sort name,price` adds `?sort=&order=` (required fields; default stays `createdAt desc`), `--filter status,active` adds exact-match parameters (string, int, boolean, uuid, enum). The ORM repository and the in-memory fake implement the same rules, and `describeListContract` runs the same cases against both.
-- `--migrate` applies the migration (needs the database: `pnpm db:up`); without it run `pnpm db:migrate`. `pnpm routes` lists the registered routes.
+- `--migrate` applies the migration (needs the database: `pnpm db:up`); without it run `pnpm db:migrate`. `pnpm routes` lists the registered routes and what each does without credentials. It exits 1 when a route's docs say otherwise.
 - Creates the module files, table, migration, fake, route tests, and repository contract tests, and registers the module at the `// @gen:` markers in `app.ts`, `container.ts`, `swagger.ts`, `test/helpers.ts`.
 - `--plural people` for irregular names, `--dry-run` to preview. It refuses to overwrite files.
 - In a terminal, `pnpm gen:module` and `pnpm gen:field <module>` without `--fields` ask for everything and print the equivalent command. Agents and scripts pass the flags.
@@ -136,7 +136,7 @@ pnpm verify
 It creates every file below with one example call, registers them at the `// @gen:` markers, and adds the env variables to `.env.example` (and `.env`). Replace the example call and schemas with the real API. What it generates, and the rules for extending it:
 
 
-1. Write `client.ts`: a factory like `createWeatherClient({ baseUrl, apiKey, fetch = globalThis.fetch })` whose methods call the API and parse responses with Zod. Validate its env with `loadEnv` and add the variables to `.env.example`.
+1. Write `client.ts`: a factory like `createWeatherClient({ baseUrl, apiKey, fetch = globalThis.fetch })` whose methods call the API and parse responses with Zod. Pass every value that goes into a URL path through the generated `pathSegment`: the URL parser resolves `.` and `..`, also percent-encoded, into another path of the API. Validate its env with `loadEnv` and add the variables to `.env.example`.
 2. Add the client to `AppDependencies` and `createDependencies` in `src/container.ts`.
 3. Write `schema.ts`, `docs.ts`, `service.ts` (takes the client), `handler.ts`, `routes.ts` (receives the client via plugin options).
 4. Register routes in `src/app.ts`: `await app.register(weatherRoutes, { prefix: "/api", client: deps.weather })`.
@@ -163,7 +163,7 @@ It creates every file below with one example call, registers them at the `// @ge
 ### API conventions
 - All routes under `/api`. Every route has a Zod schema (including `response`) and docs, so `/api/docs` stays accurate.
 - `POST` → 201 with the created resource. `PATCH` → partial update, 200. `DELETE` → 204, no body. Lists → `{ items, page, pageSize, total, totalPages }` via `paginatedSchema` and `PaginationQuerySchema` (`pageSize` ≤ 100, `page` ≤ `MAX_PAGE`: deep offsets are expensive, so deeper lists need filters or keyset paging).
-- Errors: throw `new HttpError(status, message)`. The global handler returns `{ error, message, details? }`, adds validation `details`, and hides messages on 5xx. Document error codes with `ErrorResponseSchema`.
+- Errors: throw `new HttpError(status, message)`. The global handler returns `{ error, message, details? }`, adds validation `details`, and hides messages on 5xx. A 4xx message reaches the client only from an `HttpError` or one of Fastify's own errors: an error from an SDK keeps its status but not its message, so translate the ones clients should understand. Document error codes with `ErrorResponseSchema`.
 - Never catch errors just to send a response. Catch only to translate a known failure into an `HttpError` or to clean up.
 - Dates are `Date` in code (`z.date()` in responses) and ISO strings in JSON. IDs are UUIDs validated with `z.uuid()`.
 
@@ -173,6 +173,7 @@ It creates every file below with one example call, registers them at the `// @ge
 - Optional user: `onRequest: [optionalAuth]`, then read `request.user` (`AuthUser | null`).
 - Modules depend on `AuthUser` and the middleware only. Never import an auth provider or vendor SDK in a module.
 - Never use provider user metadata (e.g. Supabase `user_metadata`) for identity or authorization: users can edit it.
+- Before `AuthUser.email` decides anything (an invite, a rule for a domain), check `emailVerified`: it is `true` only when the provider's verified token or session says the user controls that address.
 - Scope every query on user-owned data by `userId`. Return 404, not 403, for other users' records so IDs cannot be probed.
 <!-- @setup-endif -->
 <!-- @setup-if auth=none -->

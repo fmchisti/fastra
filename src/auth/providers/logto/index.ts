@@ -45,6 +45,7 @@ export const createLogtoAuthProvider = (options: LogtoAuthOptions): AuthProvider
         return {
           id: payload.sub,
           email: typeof email === "string" ? email : null,
+          emailVerified: payload.email_verified === true,
           name: typeof name === "string" ? name : null,
         };
       } catch (error) {

@@ -714,9 +714,13 @@ export const create${S}Handlers = (service: ${S}Service) => {
 `;
 };
 
+/** Requests per minute and client that each write route of a public module accepts. */
+export const PUBLIC_WRITES_PER_MINUTE = 30;
+
 export const routesTemplate = ({ names, owned }: TemplateContext) => {
   const { singular, plural } = names;
   const S = singular.pascal;
+  const writeConfig = owned ? "" : "\n    config: writeLimit,";
   return `import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 ${owned ? 'import { authenticate } from "../../auth/middleware.ts";\n' : ""}import * as docs from "./docs.ts";
 import { create${S}Handlers } from "./handler.ts";
@@ -737,7 +741,14 @@ export interface ${S}RoutesOptions {
 const ${singular.camel}Routes: FastifyPluginAsyncZod<${S}RoutesOptions> = async (fastify, options) => {
   const handlers = create${S}Handlers(create${S}Service(options.repository));
 
-${owned ? '  fastify.addHook("onRequest", authenticate);\n' : '  // Public resource: add `fastify.addHook("onRequest", authenticate)` if it should require a user\n'}
+${
+  owned
+    ? '  fastify.addHook("onRequest", authenticate);\n'
+    : `  // Public resource: add \`fastify.addHook("onRequest", authenticate)\` if it should require a user.
+  // Until then anyone can write, so each write route gets a smaller budget per client than the global limit.
+  const writeLimit = { rateLimit: { max: ${PUBLIC_WRITES_PER_MINUTE}, timeWindow: "1 minute" } };
+`
+}
   fastify.route({
     method: "GET",
     url: "/${plural.kebab}",
@@ -746,7 +757,7 @@ ${owned ? '  fastify.addHook("onRequest", authenticate);\n' : '  // Public resou
   });
   fastify.route({
     method: "POST",
-    url: "/${plural.kebab}",
+    url: "/${plural.kebab}",${writeConfig}
     schema: { ...Create${S}Schema, ...docs.create${S}Docs },
     handler: handlers.create,
   });
@@ -758,13 +769,13 @@ ${owned ? '  fastify.addHook("onRequest", authenticate);\n' : '  // Public resou
   });
   fastify.route({
     method: "PATCH",
-    url: "/${plural.kebab}/:id",
+    url: "/${plural.kebab}/:id",${writeConfig}
     schema: { ...Update${S}Schema, ...docs.update${S}Docs },
     handler: handlers.update,
   });
   fastify.route({
     method: "DELETE",
-    url: "/${plural.kebab}/:id",
+    url: "/${plural.kebab}/:id",${writeConfig}
     schema: { ...Delete${S}Schema, ...docs.delete${S}Docs },
     handler: handlers.remove,
   });
@@ -1076,6 +1087,17 @@ ${
 
 `
     : ""
+}${
+  owned
+    ? ""
+    : `  it("limits writes more tightly than reads, because anyone can send them", async () => {
+    const read = await app().inject({ method: "GET", url });
+    const write = await app().inject({ method: "POST", url, payload: ${singular.camel}Sample });
+
+    expect(Number(write.headers["x-ratelimit-limit"])).toBeLessThan(Number(read.headers["x-ratelimit-limit"]));
+  });
+
+`
 }  it("validates input", async () => {
     const invalid = await app().inject({ method: "POST", url${as("alice")}, payload: ${invalidPayload} });
     expect(invalid.statusCode).toBe(400);
