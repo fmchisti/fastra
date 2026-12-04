@@ -132,11 +132,14 @@ export const evaluateCondition = (
  *
  * Blocks (for code that tools do not reorder):
  * - `// @setup-if <condition>` ... `// @setup-endif` (see `evaluateCondition`, e.g. `auth!=none&orm!=none`)
- * - `// @setup-template-only` ... `// @setup-endif`: kept only while the setup tool is kept.
+ * - `// @setup-template-only` ... `// @setup-endif`: text about the template itself. Removed with
+ *   the setup tool. While the tool is kept (`keepTemplateOnly`), the block stays exactly as it is,
+ *   markers included: it may talk about directives without being read as one, and the run that
+ *   removes the setup tool later still finds it.
  *
  * `// @setup-emit <text>` outputs `<text>` (usually inside a block), e.g. a Biome suppression.
  *
- * Blocks can be nested. They also work with `#` and `<!-- -->` comments. All directives are removed.
+ * Blocks can be nested. They also work with `#` and `<!-- -->` comments. Every other directive is removed.
  */
 export const processDirectives = (
   content: string,
@@ -147,7 +150,8 @@ export const processDirectives = (
 ): string => {
   const output: string[] = [];
   // Open blocks, innermost last. A line is kept only if every enclosing block keeps it.
-  const blocks: { keep: boolean; line: number }[] = [];
+  // `asIs`: inside a kept template-only block, where nothing is resolved (see above).
+  const blocks: { keep: boolean; asIs: boolean; line: number }[] = [];
 
   for (const [index, line] of content.split("\n").entries()) {
     const where = `${file}:${index + 1}`;
@@ -155,22 +159,32 @@ export const processDirectives = (
 
     if (blockMatch) {
       const [, kind, args = ""] = blockMatch;
+      const asIs = blocks.some((open) => open.asIs);
       if (kind === "endif") {
         if (blocks.length === 0) throw new Error(`${where}: @setup-endif without @setup-if`);
         blocks.pop();
+        if (asIs && blocks.every((open) => open.keep)) output.push(line);
         continue;
       }
+      const keptTemplateOnly = kind === "template-only" && options.keepTemplateOnly;
+      if ((asIs || keptTemplateOnly) && blocks.every((open) => open.keep)) output.push(line);
       blocks.push({
         keep:
-          kind === "template-only"
+          asIs ||
+          (kind === "template-only"
             ? options.keepTemplateOnly
-            : evaluateCondition(args, selection, manifest, where),
+            : evaluateCondition(args, selection, manifest, where)),
+        asIs: asIs || keptTemplateOnly,
         line: index + 1,
       });
       continue;
     }
 
     if (blocks.some((open) => !open.keep)) continue;
+    if (blocks.some((open) => open.asIs)) {
+      output.push(line);
+      continue;
+    }
 
     const emit = EMIT_DIRECTIVE.exec(line);
     if (emit) {
@@ -534,86 +548,133 @@ export const dependenciesWithStalePeers = (
   return [...stale];
 };
 
-export const applySelection = async (
+/** What `applySelection` will do to a folder: found out in full before anything is touched. */
+export interface SelectionPlan extends ApplyResult {
+  /** Files to write, with their complete new contents */
+  writes: { path: string; content: string }[];
+  /** Single files that go besides `removed` (replaced by another file) */
+  deletes: string[];
+}
+
+const isInside = (relative: string, folders: string[]): boolean =>
+  folders.some((folder) => relative === folder || relative.startsWith(`${folder}/`));
+
+/**
+ * Works out every deletion and every new file content for a selection without changing the
+ * folder. A malformed directive, an unknown option or an invalid name throws here, while the
+ * project is still whole.
+ *
+ * Running it again on a folder it was already applied to finds nothing left to do, which is what
+ * lets `pnpm setup:project` continue after a step that failed. `removeSetup: false` first and
+ * `removeSetup: true` later gives the same project as `removeSetup: true` at once.
+ */
+export const planSelection = async (
   rootDir: string,
   selection: Selection,
   options: ApplyOptions,
-): Promise<ApplyResult> => {
+): Promise<SelectionPlan> => {
   validateSelection(selection);
   if (options.projectName !== undefined) validateProjectName(options.projectName);
   const root = path.resolve(rootDir);
 
-  // 1. Delete paths owned by unselected options (and the setup tool itself)
+  // 1. Paths owned by unselected options (and the setup tool itself)
   const removed = [...pathsToRemove(selection), ...(options.removeSetup ? SETUP_PATHS : [])];
-  for (const relative of removed) {
-    await rm(path.join(root, relative), { recursive: true, force: true });
-  }
+
+  // Files as they will be: what an earlier step planned to write wins over what is on disk
+  const pending = new Map<string, string>();
+  const deletes: string[] = [];
+  const exists = (relative: string) =>
+    !isInside(relative, removed) &&
+    !deletes.includes(relative) &&
+    (pending.has(relative) || existsSync(path.join(root, relative)));
+  const read = async (relative: string) =>
+    pending.get(relative) ?? (await readFile(path.join(root, relative), "utf8"));
 
   // 2. Resolve directives in the remaining files
   const files = await glob(DIRECTIVE_FILE_GLOBS, { cwd: root, ignore: IGNORE_GLOBS, dot: true });
   const updatedFiles: string[] = [];
-  for (const relative of files) {
-    // Directive fixtures inside the setup tool must not be rewritten while it is kept
-    if (relative.startsWith("setup/") || relative.startsWith("test/setup/")) continue;
-    const filePath = path.join(root, relative);
-    const original = await readFile(filePath, "utf8");
+  for (const relative of files.sort()) {
+    // The setup tool's own files describe directives and hold fixtures of them: never rewritten
+    if (isInside(relative, removed) || isInside(relative, SETUP_PATHS)) continue;
+    const original = await read(relative);
     if (!original.includes("@setup-")) continue;
     const next = processDirectives(original, selection, relative, features, {
       keepTemplateOnly: !options.removeSetup,
     });
     if (next !== original) {
-      await writeFile(filePath, next);
+      pending.set(relative, next);
       updatedFiles.push(relative);
     }
   }
 
   // 3. package.json and .env.example
-  const pkgPath = path.join(root, "package.json");
-  const pkg = JSON.parse(await readFile(pkgPath, "utf8")) as PackageJson;
+  const pkg = JSON.parse(await read("package.json")) as PackageJson;
   const nextPkg = updatePackageJson(pkg, selection, options);
-  await writeFile(pkgPath, `${JSON.stringify(nextPkg, null, 2)}\n`);
+  pending.set("package.json", `${JSON.stringify(nextPkg, null, 2)}\n`);
   const namesOf = (json: PackageJson) => Object.keys({ ...json.dependencies, ...json.devDependencies });
   const removedDependencies = namesOf(pkg).filter((name) => !namesOf(nextPkg).includes(name));
-  await writeFile(path.join(root, ".env.example"), renderEnvExample(selection));
+  pending.set(".env.example", renderEnvExample(selection));
   // Missing when the project lives in a monorepo: the workspace root owns pnpm settings
-  const workspacePath = path.join(root, "pnpm-workspace.yaml");
-  if (existsSync(workspacePath))
-    await writeFile(workspacePath, renderWorkspaceYaml(allowBuildsFor(selection), auditIgnoreFor(selection)));
+  if (exists("pnpm-workspace.yaml")) {
+    pending.set(
+      "pnpm-workspace.yaml",
+      renderWorkspaceYaml(allowBuildsFor(selection), auditIgnoreFor(selection)),
+    );
+  }
 
   // Without a database there are no migrations to run before deploy
-  const railwayPath = path.join(root, "railway.json");
-  if (selection.orm === "none" && existsSync(railwayPath)) {
-    const railway = JSON.parse(await readFile(railwayPath, "utf8")) as { deploy?: Record<string, unknown> };
+  if (selection.orm === "none" && exists("railway.json")) {
+    const railway = JSON.parse(await read("railway.json")) as { deploy?: Record<string, unknown> };
     delete railway.deploy?.preDeployCommand;
-    await writeFile(railwayPath, `${JSON.stringify(railway, null, 2)}\n`);
+    pending.set("railway.json", `${JSON.stringify(railway, null, 2)}\n`);
   }
 
   // Inside a pnpm workspace the image is built from the workspace root, where the lockfile is.
   // Docker reads `<Dockerfile>.dockerignore` for that context instead of the project's .dockerignore.
-  const monorepoDockerfile = path.join(root, MONOREPO_DOCKERFILE);
-  if (options.workspaceAppDir && existsSync(monorepoDockerfile)) {
-    const dockerfile = await readFile(monorepoDockerfile, "utf8");
-    await writeFile(
-      path.join(root, "Dockerfile"),
-      dockerfile.replaceAll("__APP_DIR__", options.workspaceAppDir),
-    );
-    const ignorePath = path.join(root, ".dockerignore");
-    if (existsSync(ignorePath)) {
-      await writeFile(
-        path.join(root, "Dockerfile.dockerignore"),
-        toWorkspaceDockerignore(await readFile(ignorePath, "utf8")),
-      );
-      await rm(ignorePath);
+  if (options.workspaceAppDir && exists(MONOREPO_DOCKERFILE)) {
+    const dockerfile = await read(MONOREPO_DOCKERFILE);
+    pending.set("Dockerfile", dockerfile.replaceAll("__APP_DIR__", options.workspaceAppDir));
+    if (exists(".dockerignore")) {
+      pending.set("Dockerfile.dockerignore", toWorkspaceDockerignore(await read(".dockerignore")));
+      pending.delete(".dockerignore");
+      deletes.push(".dockerignore");
     }
   }
-  if (options.removeSetup || options.workspaceAppDir) await rm(monorepoDockerfile, { force: true });
-
-  if (options.projectName) {
-    const readmePath = path.join(root, "README.md");
-    await writeFile(readmePath, renameReadme(await readFile(readmePath, "utf8"), options.projectName));
+  if ((options.removeSetup || options.workspaceAppDir) && exists(MONOREPO_DOCKERFILE)) {
+    pending.delete(MONOREPO_DOCKERFILE);
+    deletes.push(MONOREPO_DOCKERFILE);
   }
 
-  return { removed, updatedFiles, removedDependencies };
+  if (options.projectName) {
+    pending.set("README.md", renameReadme(await read("README.md"), options.projectName));
+  }
+
+  return {
+    removed,
+    updatedFiles: updatedFiles.filter((relative) => pending.has(relative)),
+    removedDependencies,
+    writes: [...pending].map(([relative, content]) => ({ path: relative, content })),
+    deletes,
+  };
+};
+
+/** Carries out a plan: deletions first, then every file with its new contents. */
+export const applyPlan = async (rootDir: string, plan: SelectionPlan): Promise<void> => {
+  const root = path.resolve(rootDir);
+  for (const relative of [...plan.removed, ...plan.deletes]) {
+    await rm(path.join(root, relative), { recursive: true, force: true });
+  }
+  for (const file of plan.writes) await writeFile(path.join(root, file.path), file.content);
+};
+
+export const applySelection = async (
+  rootDir: string,
+  selection: Selection,
+  options: ApplyOptions,
+): Promise<ApplyResult> => {
+  const { writes, deletes, ...result } = await planSelection(rootDir, selection, options);
+  await applyPlan(rootDir, { ...result, writes, deletes });
+  return result;
 };
 
 export const describeSelection = (selection: Selection): string[] =>

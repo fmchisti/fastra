@@ -24,7 +24,7 @@ This file is for changes to Fastra, the template itself. `pnpm setup:project` de
 | Trailing `// @setup-select <feature>` | Import/export whose path names the selected option | `export { createAuthProvider } from "./providers/better-auth/index.ts"; // @setup-select auth` |
 | Trailing `// @setup-if <condition>` | Keep one complete one-line `import`/`export` | `import todoRoutes from "./modules/todos/routes.ts"; // @setup-if auth!=none&orm!=none` |
 | Block `// @setup-if <condition>` … `// @setup-endif` | Anything else (object properties, route registration, docs sections) | see `src/container.ts` |
-| Block `@setup-template-only` … `@setup-endif` | Text that only makes sense before setup | see `README.md` |
+| Block `@setup-template-only` … `@setup-endif` | Text that only makes sense before setup. Dropped with the setup tool; until then it is copied as it is, markers included, and nothing inside is read as a directive | see `README.md` |
 
 - **Conditions:** clauses `feature=a,b` (one of) or `feature!=a,b` (none of), joined with `&` (and) and `|` (or; `&` binds tighter), no spaces. Examples: `storage=s3,local`, `auth!=none&orm!=none`, `orm!=none|redis=redis`.
 - Blocks can be nested: a line is kept only if every enclosing block matches. They also work as `# …` (YAML, Dockerfile) and `<!-- … -->` (Markdown).
