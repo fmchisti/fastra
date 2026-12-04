@@ -64,7 +64,9 @@ CI runs the matrix (`setup-matrix` job) and a Docker smoke test for a Drizzle an
 
 - `minimumReleaseAge: 4320` in `pnpm-workspace.yaml` (written by `renderWorkspaceYaml`, so generated projects have it too): pnpm does not install a version younger than 3 days. `.github/dependabot.yml` has the same `cooldown`, so Dependabot does not propose versions pnpm would refuse.
 - CI actions are pinned to commit SHAs, and `actions/checkout` runs with `persist-credentials: false`.
-- Inside a monorepo the root `pnpm-workspace.yaml` belongs to the workspace: setup does not add `minimumReleaseAge` there.
+- CI job `audit` runs `pnpm audit --prod --audit-level high` against the lockfile and fails on a high or critical advisory in what production installs. New projects start from this lockfile and keep the job. To move a dependency of a dependency to a fixed version inside its parent's range: `pnpm update <name> --depth Infinity`. A peer that pnpm installed by itself (`vite`, for `vitest`) does not move that way: add it and remove it again (`pnpm add -D vite@^8.4.0 && pnpm remove vite`).
+- An advisory with no fixed release to move to goes in `auditIgnore` on the option that brings the dependency, in `setup/features.ts`, with the reason. `renderWorkspaceYaml` writes the list to `auditConfig.ignoreCves` in `pnpm-workspace.yaml`, so a new project gets only the entries of the options it selected. Then make the template's `pnpm-workspace.yaml` match (a test in `test/setup/engine.test.ts` compares the two). Remove the entry when the fix is released. Do not use `pnpm audit --ignore`: it rewrites the file and drops the comments.
+- Inside a monorepo the root `pnpm-workspace.yaml` belongs to the workspace: setup does not add `minimumReleaseAge` or `auditConfig` there.
 
 ## Install scripts (`allowBuilds`)
 

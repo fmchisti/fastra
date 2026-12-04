@@ -188,6 +188,10 @@ It creates every file below with one example call, registers them at the `// @ge
 - Keep helmet, CORS (`CORS_ORIGINS`), and rate limiting on. Add stricter limits on expensive or sensitive routes: `config: { rateLimit: { max: 5, timeWindow: "1 minute" } }`.
 - File uploads: server-generated keys, content-type allowlist, size limit (also signed into presigned URLs), their own rate limit, owner checks (see `src/modules/files/` when present).
 - New dependency: prefer well-maintained packages already in the stack, and say why in the PR. pnpm installs a version only after it has been public for 3 days (`minimumReleaseAge` in `pnpm-workspace.yaml`); do not lower it to get a release sooner. If pnpm reports ignored build scripts, list the package under `allowBuilds` in `pnpm-workspace.yaml` (`true` only if it needs its install script, `false` otherwise). Inside a monorepo, that file is at the monorepo root.
+- CI (`audit` job) fails on a high or critical advisory in production dependencies: `pnpm audit --prod --audit-level high`. Fix it by updating the dependency. Only when no fixed release exists, list the CVE under `auditConfig.ignoreCves` in `pnpm-workspace.yaml` with the reason in a comment, and remove it when the fix is released.
+<!-- @setup-template-only -->
+- In the template, that list comes from `auditIgnore` in `setup/features.ts`, because setup regenerates `pnpm-workspace.yaml` (see [docs/template.md](./docs/template.md)).
+<!-- @setup-endif -->
 
 ### Env and config
 - Core variables: `src/config/env.ts`. Provider or module variables: validate where used with `loadEnv(schema)`, so only what the project uses is required.

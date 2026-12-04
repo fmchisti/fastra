@@ -6,6 +6,13 @@ allowBuilds:
   prisma: true
   protobufjs: false
 
+# Advisories `pnpm audit` does not fail on: ones with no fixed release to move to yet.
+# Remove an entry when its fix is released.
+auditConfig:
+  ignoreCves:
+    # effect (ReDoS in Schema.TemplateLiteral): @prisma/config 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, to read its own config file
+    - CVE-2026-121707
+
 # Do not install a version until it has been public for 3 days (in minutes). Most malicious
 # releases are caught and removed within that time. Needs pnpm 10.16+.
 minimumReleaseAge: 4320
