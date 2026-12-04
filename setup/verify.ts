@@ -101,6 +101,38 @@ const verify = async (selection: Selection): Promise<Result> => {
         ],
         { cwd: dir, timeout: 300_000 },
       );
+      // ...also with search and filters but no --sort, where the list query has no `sort` and `order`
+      await exec(
+        "pnpm",
+        [
+          "exec",
+          "tsx",
+          "scripts/gen-module.ts",
+          "shelf-label",
+          "--fields",
+          "text:string level:int=0",
+          "--search",
+          "text",
+          "--filter",
+          "level",
+        ],
+        { cwd: dir, timeout: 300_000 },
+      );
+      // ...and with --sort alone, where nothing narrows the list
+      await exec(
+        "pnpm",
+        [
+          "exec",
+          "tsx",
+          "scripts/gen-module.ts",
+          "queue-slot",
+          "--fields",
+          "position:int",
+          "--sort",
+          "position",
+        ],
+        { cwd: dir, timeout: 300_000 },
+      );
       // ...and gen:field must fit into what gen:module wrote, with a second migration
       await exec(
         "pnpm",

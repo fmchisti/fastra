@@ -246,6 +246,43 @@ describe("list options in generated code", () => {
     expect(file("drizzle", "repository/drizzle.ts")).toContain("eq(products.userId, userId),");
     expect(file("prisma", "repository/prisma.ts")).toMatch(/const where = \{\n\s+userId,/);
   });
+
+  it.each(["drizzle", "prisma"] as const)(
+    "reads sort and order from the query only with --sort (%s)",
+    (orm) => {
+      const repository = (options: { search?: string; sort?: string; filter?: string }) =>
+        planModule(names, fields, orm, true, parseListOptions(fields, options)).find((f) =>
+          f.path.endsWith(`repository/${orm}.ts`),
+        )?.content ?? "";
+
+      // The query schema has `sort` and `order` only with --sort: reading them without it does not compile
+      for (const options of [
+        { search: "name" },
+        { filter: "status" },
+        { search: "name", filter: "status" },
+      ]) {
+        expect(repository(options)).not.toMatch(/query\.(sort|order)/);
+        expect(repository(options)).toMatch(/createdAt/);
+      }
+      expect(repository({ sort: "stock" })).toMatch(/query\.sort/);
+    },
+  );
+
+  it.each([true, false])(
+    "gives the fake a filter only when the list can be narrowed (owned: %s)",
+    (owned) => {
+      const fake = (options: { search?: string; sort?: string; filter?: string }) =>
+        planModule(names, fields, "drizzle", owned, parseListOptions(fields, options)).find((f) =>
+          f.path.startsWith("test/fakes/"),
+        )?.content ?? "";
+
+      // With --sort alone a `matches` would ignore both of its parameters, which the linter reports
+      expect(fake({ sort: "stock" })).not.toContain("matches");
+      expect(fake({ sort: "stock" })).toContain("sorted(");
+      expect(fake({ filter: "status" })).toContain(".filter((row) => matches(row, query))");
+      expect(fake({ search: "name", sort: "stock" })).toContain(".filter((row) => matches(row, query))");
+    },
+  );
 });
 
 describe("source editing", () => {
