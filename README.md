@@ -181,7 +181,7 @@ pnpm dev
 | `pnpm check` / `pnpm check:fix` | Lint + format check (Biome) / apply fixes |
 | `pnpm test` / `pnpm test:watch` / `pnpm test:coverage` | Unit, integration, and type tests / watch mode / coverage report in `coverage/` |
 | `pnpm gen:client <name>` | Scaffold a module that calls an external API: typed client, route, fake client, tests |
-| `pnpm routes` | List every route with its auth requirement and summary (no database needed) |
+| `pnpm routes` | List every route with what it does without credentials, and its summary. Exits 1 if a route's docs say otherwise (no database needed) |
 | `pnpm verify` | `check:fix`, `type-check`, and `test`: run before every commit |
 | `pnpm env:init` | Create `.env` from `.env.example` with generated secrets |
 | `pnpm hooks:install` | Optional pre-commit hook: Biome on staged files (`.githooks/`) |

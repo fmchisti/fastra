@@ -13,7 +13,7 @@ pnpm gen:module product --fields "name:string price:decimal stock:int=0 status:e
 - `--search name --sort name,price --filter status` make the list route accept `?search=`, `?sort=&order=`, and `?status=`. Without them the list is paginated, newest first.
 - `--migrate` applies the migration (the database must be running: `pnpm db:up`). Without it, run `pnpm db:migrate`.
 - `--dry-run` lists the files. `--public` creates a resource without an owner. `--plural people` for irregular names.
-- `pnpm routes` shows what was registered.
+- `pnpm routes` shows what was registered, and whether each route answers 401 without credentials.
 
 ## Add fields
 
