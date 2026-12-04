@@ -45,6 +45,14 @@ describe("parseModuleName", () => {
   it("rejects a plural equal to the singular", () => {
     expect(() => parseModuleName("sheep", "sheep")).toThrow(/--plural/);
   });
+
+  // The plural names the module's folder: "../../x" would write outside src/modules
+  it.each(["../../x", "a/b", "people.ts", ""])(
+    "rejects the plural %j, which is not a plain name",
+    (plural) => {
+      expect(() => parseModuleName("person", plural)).toThrow(/Invalid plural/);
+    },
+  );
 });
 
 describe("pluralize", () => {

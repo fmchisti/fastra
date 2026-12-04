@@ -86,9 +86,12 @@ export const toForms = (words: string[]): NameForms => {
   };
 };
 
+/** A name the generators accept. It ends up in identifiers, file names, and table names. */
+const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
 /** Name forms for something that has no plural, like an external API client: "open-weather". */
 export const parseName = (input: string): NameForms => {
-  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(input)) {
+  if (!NAME_PATTERN.test(input)) {
     throw new Error(`Invalid name "${input}": use letters, numbers, - or _ (e.g. weather, open-weather)`);
   }
   return toForms(splitWords(input));
@@ -107,8 +110,12 @@ export const parseModuleName = (
   // Reserved names cannot be created, but commands that change an existing module accept them
   { allowReserved = false }: { allowReserved?: boolean } = {},
 ): ModuleNames => {
-  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(input)) {
+  if (!NAME_PATTERN.test(input)) {
     throw new Error(`Invalid module name "${input}": use letters, numbers, - or _ (e.g. product, blog-post)`);
+  }
+  // The plural becomes a folder and file name: "../../x" would write outside src/modules
+  if (plural !== undefined && !NAME_PATTERN.test(plural)) {
+    throw new Error(`Invalid plural "${plural}": use letters, numbers, - or _ (e.g. people, blog-posts)`);
   }
   const words = splitWords(input);
   const singular = toForms(words);
