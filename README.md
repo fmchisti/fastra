@@ -187,7 +187,7 @@ pnpm dev
 | `pnpm hooks:install` | Optional pre-commit hook: Biome on staged files (`.githooks/`) |
 
 <!-- @setup-if orm!=none|redis!=none|storage=s3 -->
-Local services: `pnpm db:up` / `pnpm db:down` (Docker).
+Local services: `pnpm db:up` / `pnpm db:down` (Docker). Their ports are published on `127.0.0.1` only, because the passwords in `docker-compose.yml` are public defaults.
 <!-- @setup-endif -->
 <!-- @setup-if orm!=none -->
 
