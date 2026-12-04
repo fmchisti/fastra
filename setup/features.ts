@@ -293,7 +293,11 @@ export const features = {
             example: "",
             comment: "Only for S3-compatible services (R2, MinIO, Railway)",
           },
-          { key: "S3_FORCE_PATH_STYLE", example: "false", comment: "true for MinIO" },
+          {
+            key: "S3_FORCE_PATH_STYLE",
+            example: "false",
+            comment: "true for the local server in docker-compose.yml, and MinIO",
+          },
           {
             key: "S3_ACCESS_KEY_ID",
             example: "",
@@ -427,7 +431,7 @@ export const CONDITIONAL: ConditionalManifest[] = [
     ],
   },
   {
-    // Docker Compose only runs local Postgres, Redis, and MinIO
+    // Docker Compose only runs local Postgres, Redis, and the S3 server
     keepWhen: "orm!=none|redis!=none|storage=s3",
     paths: ["docker-compose.yml"],
     scripts: ["db:up", "db:down"],

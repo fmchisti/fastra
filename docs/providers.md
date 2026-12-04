@@ -150,7 +150,7 @@ The files module (`/api/files`) generates keys as `<userId>/<uuid>.<ext>`, allow
 - `POST /api/files/upload-url` takes `{ filename, contentType, size }` and returns a presigned PUT URL. Content type and size are signed: the bucket rejects another type or another size, so a URL cannot be used to store a larger file than the API approved. Configure bucket CORS for browser uploads.
 - Add a lifecycle rule to the bucket that aborts incomplete multipart uploads after a day (S3: `AbortIncompleteMultipartUpload`). Interrupted uploads otherwise stay in the bucket, invisible and billed.
 - Uploads are not recorded in the database, so there is no per-user storage quota. Add a table of uploaded keys and sizes if you need one.
-- Local development: `docker compose --profile minio up -d`, see comments in `docker-compose.yml`.
+- Local development: `docker compose --profile s3 up -d` starts [RustFS](https://github.com/rustfs/rustfs), an S3-compatible server, on `localhost:9000`. The comments in `docker-compose.yml` have the env values and the console address for creating the bucket.
 <!-- @setup-endif -->
 
 <!-- @setup-if storage=local -->

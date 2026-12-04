@@ -201,7 +201,7 @@ Database:
 - `pnpm db:migrate:deploy`: apply migrations in production (after `pnpm build`)
 - `pnpm db:studio`: browse the database
 - `pnpm db:seed`: development data from `scripts/seed.ts`
-- `pnpm db:reset`: **deletes all local Docker data** (Postgres, Redis, MinIO volumes), starts the services again, and applies migrations
+- `pnpm db:reset`: **deletes all local Docker data** (the Postgres, Redis, and local S3 volumes), starts the services again, and applies migrations
 <!-- @setup-endif -->
 
 <!-- @setup-if orm!=none -->
