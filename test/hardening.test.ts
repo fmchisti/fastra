@@ -159,6 +159,72 @@ describe("rate limiting", () => {
     expect((await from("203.0.113.99")).statusCode).toBe(429);
     await app.close();
   });
+
+  it("with the proxy's addresses listed, a client cannot pick its IP by adding to x-forwarded-for", async () => {
+    // inject() connects from 127.0.0.1, which stands for the proxy here
+    const app = await buildTestApp(
+      {},
+      testEnv({ RATE_LIMIT_MAX: "1", TRUST_PROXY: "loopback" }),
+      withLimitedRoute,
+    );
+    // What a proxy forwards when it adds the real address to whatever the client sent
+    const from = (forged: string) =>
+      app.inject({
+        method: "GET",
+        url: "/api/limited",
+        headers: { "x-forwarded-for": `${forged}, 203.0.113.1` },
+      });
+
+    expect((await from("198.51.100.1")).statusCode).toBe(200);
+    expect((await from("198.51.100.2")).statusCode).toBe(429);
+    await app.close();
+  });
+
+  describe("REAL_IP_HEADER", () => {
+    const build = () =>
+      buildTestApp({}, testEnv({ RATE_LIMIT_MAX: "1", REAL_IP_HEADER: "x-real-ip" }), (app) => {
+        withLimitedRoute(app);
+        app.get("/api/ip", { config: { rateLimit: false } }, async (request) => ({ ip: request.ip }));
+      });
+
+    it("is where request.ip comes from, whatever x-forwarded-for says", async () => {
+      const app = await build();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/ip",
+        headers: { "x-real-ip": "203.0.113.1", "x-forwarded-for": "198.51.100.1" },
+      });
+
+      expect(response.json()).toEqual({ ip: "203.0.113.1" });
+      await app.close();
+    });
+
+    it("limits per address in the header", async () => {
+      const app = await build();
+      const from = (headers: Record<string, string>) =>
+        app.inject({ method: "GET", url: "/api/limited", headers });
+
+      expect((await from({ "x-real-ip": "203.0.113.1" })).statusCode).toBe(200);
+      // A forged x-forwarded-for does not make it a new client
+      expect((await from({ "x-real-ip": "203.0.113.1", "x-forwarded-for": "198.51.100.1" })).statusCode).toBe(
+        429,
+      );
+      expect((await from({ "x-real-ip": "203.0.113.2" })).statusCode).toBe(200);
+      await app.close();
+    });
+
+    it("uses the connection's address when the header is missing or not an IP", async () => {
+      const app = await build();
+      const ip = async (headers: Record<string, string>) =>
+        (await app.inject({ method: "GET", url: "/api/ip", headers })).json<{ ip: string }>().ip;
+
+      expect(await ip({ "x-forwarded-for": "198.51.100.1" })).toBe("127.0.0.1");
+      expect(await ip({ "x-real-ip": "203.0.113.1, 198.51.100.1" })).toBe("127.0.0.1");
+      expect(await ip({ "x-real-ip": "nope", "x-forwarded-for": "198.51.100.1" })).toBe("127.0.0.1");
+      await app.close();
+    });
+  });
 });
 
 describe("slow clients", () => {

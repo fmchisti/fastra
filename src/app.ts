@@ -12,6 +12,7 @@ import { loggerOptions } from "./config/logger.ts";
 import { createSwaggerOptions, createSwaggerUiOptions } from "./config/swagger.ts";
 import { type AppDependencies, createDependencies } from "./container.ts";
 import { errorHandler, HttpError, notFoundHandler } from "./lib/errors.ts";
+import { realIpFromHeader } from "./lib/real-ip.ts";
 import { generateRequestId, REQUEST_ID_HEADER } from "./lib/request-id.ts";
 import fileRoutes from "./modules/files/routes.ts"; // @setup-if storage=s3,local
 import healthRoutes from "./modules/health/routes.ts";
@@ -40,7 +41,9 @@ export const buildApp = async (
 ) => {
   const app = Fastify({
     logger: loggerOptions,
-    trustProxy: env.TRUST_PROXY,
+    // With REAL_IP_HEADER, x-forwarded-for holds only that header's address, so all of it is trusted
+    trustProxy: env.REAL_IP_HEADER ? true : env.TRUST_PROXY,
+    ...(env.REAL_IP_HEADER && { rewriteUrl: realIpFromHeader(env.REAL_IP_HEADER) }),
     requestTimeout: env.REQUEST_TIMEOUT_SECONDS * 1000,
     genReqId: generateRequestId,
     logController: new LogController({

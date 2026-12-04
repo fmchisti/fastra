@@ -333,7 +333,7 @@ export const features = {
         nextSteps: [
           // biome-ignore lint/suspicious/noTemplateCurlyInString: Railway reference variable syntax
           "Railway: add a Postgres service and set DATABASE_URL=${{Postgres.DATABASE_URL}}",
-          "Railway: set TRUST_PROXY=true and CORS_ORIGINS to your frontend URL",
+          "Railway: set REAL_IP_HEADER=x-real-ip and CORS_ORIGINS to your frontend URL",
         ],
       },
       none: {
@@ -431,7 +431,14 @@ export const CORE_ENV: EnvEntry[] = [
   {
     key: "TRUST_PROXY",
     example: "false",
-    comment: "true behind a reverse proxy/load balancer (Railway, Render, Fly), so client IPs are real",
+    comment:
+      "Behind your own proxy or load balancer: its IPs/CIDRs (10.0.0.0/8). true lets a client fake its IP unless the proxy replaces x-forwarded-for",
+  },
+  {
+    key: "REAL_IP_HEADER",
+    example: "",
+    comment:
+      "On a hosting platform, instead of TRUST_PROXY: the header with the client IP (Railway x-real-ip, Fly fly-client-ip, Cloudflare cf-connecting-ip)",
   },
   {
     key: "RATE_LIMIT_MAX",
