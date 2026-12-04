@@ -61,7 +61,8 @@ Verifies Supabase access tokens sent as `Authorization: Bearer <access_token>`.
 Verifies Firebase ID tokens (`Authorization: Bearer <idToken>` from `user.getIdToken()`).
 
 - Env: `FIREBASE_PROJECT_ID`. `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` only if you call other Admin APIs.
-- Token errors (`auth/*`) → 401. Other errors → 500.
+- `FIREBASE_CHECK_REVOKED=true` also rejects revoked tokens and tokens of disabled or deleted users. Without it they stay valid until they expire (up to an hour). It costs one call to Firebase per request and needs credentials: the two variables above, or the ones Google Cloud provides.
+- A token that is invalid, expired, or (with the check on) revoked → 401. Other errors, including wrong credentials or missing permissions → 500, so a wrong setup does not look like every user having a bad token.
 <!-- @setup-endif -->
 
 <!-- @setup-if auth=logto -->

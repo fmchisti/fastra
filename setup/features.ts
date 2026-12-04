@@ -160,6 +160,12 @@ export const features = {
             comment: "Optional: service account, needed for other Admin APIs",
           },
           { key: "FIREBASE_PRIVATE_KEY", example: "", comment: "Optional: keep \\n escapes on one line" },
+          {
+            key: "FIREBASE_CHECK_REVOKED",
+            example: "",
+            comment:
+              "true: also reject revoked tokens and disabled users. One call to Firebase per request, needs the credentials above",
+          },
         ],
       },
       logto: {
