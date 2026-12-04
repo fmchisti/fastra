@@ -15,6 +15,7 @@ import {
   parseListOptions,
   parseModuleName,
 } from "./gen/model.ts";
+import { nameProblem } from "./gen/names.ts";
 import { canPrompt, intro, note, promptConfirm, promptFields, promptModuleName } from "./gen/prompt.ts";
 import * as t from "./gen/templates.ts";
 
@@ -257,7 +258,13 @@ export const generateModule = async (options: GenerateOptions): Promise<string[]
   const hasAuth = existsSync(path.join(root, "src/auth/index.ts"));
   const owned = hasAuth && options.public !== true;
   const list = parseListOptions(fields, options);
-  const files = planModule(names, fields, orm, owned, list);
+  const render = (as: ModuleNames) => planModule(as, fields, orm, owned, list);
+  const problem = nameProblem(names, render, orm);
+  if (problem) {
+    const plural = options.plural === undefined ? "" : ` (plural "${options.plural}")`;
+    throw new Error(`"${options.name}"${plural} cannot be generated: ${problem}. Choose another name.`);
+  }
+  const files = render(names);
 
   const conflicts = files.filter((file) => existsSync(path.join(root, file.path)));
   if (conflicts.length > 0) {

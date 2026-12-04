@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseFields, parseListOptions, parseModuleName, pluralize } from "../../scripts/gen/model.ts";
+import { nameProblem } from "../../scripts/gen/names.ts";
 import {
   addImport,
   detectOrm,
   generateModule,
   insertBeforeMarker,
+  type Orm,
   planModule,
 } from "../../scripts/gen-module.ts";
 import { escapeLike } from "../../src/lib/crud.ts";
@@ -57,6 +59,68 @@ describe("parseModuleName", () => {
       expect(() => parseModuleName("person", plural)).toThrow(/Invalid plural/);
     },
   );
+});
+
+describe("names the generated code cannot carry", () => {
+  const fields = parseFields("name:string price:decimal stock:int status:enum(draft,published)");
+  const list = parseListOptions(fields, { search: "name", sort: "price", filter: "status" });
+  const problem = (name: string, orm: Orm, plural?: string) =>
+    nameProblem(
+      parseModuleName(name, plural, { allowReserved: true }),
+      (names) => planModule(names, fields, orm, true, list),
+      orm,
+    );
+
+  it.each([
+    ["page", /needs the name Page/],
+    ["http-error", /needs the name HttpError/],
+    ["partial", /needs the name Partial/],
+    ["app-database", /needs the name AppDatabase/],
+    ["date", /JavaScript built-in/],
+    ["map", /JavaScript built-in/],
+    ["error", /JavaScript built-in/],
+    ["promise", /JavaScript built-in/],
+  ])("refuses %s with either ORM", (name, reason) => {
+    expect(problem(name, "drizzle")).toMatch(reason);
+    expect(problem(name, "prisma")).toMatch(reason);
+  });
+
+  it("refuses a name whose Drizzle table constant the repository uses for something else", () => {
+    expect(problem("row", "drizzle")).toMatch(/needs the name rows/);
+    expect(problem("thing", "drizzle", "where")).toMatch(/needs the name where/);
+    expect(problem("thing", "drizzle", "uuid")).toMatch(/needs the name uuid/);
+  });
+
+  it("refuses a plural that is a reserved word, because it names the Drizzle table constant", () => {
+    expect(problem("thing", "drizzle", "delete")).toMatch(/reserved word/);
+    expect(problem("thing", "prisma", "delete")).toBeUndefined();
+  });
+
+  it.each(["int", "json", "decimal", "date-time"])(
+    "refuses %s with Prisma, which has a type of that name",
+    (name) => {
+      expect(problem(name, "prisma")).toMatch(/Prisma does not allow/);
+      expect(problem(name, "drizzle")).toBeUndefined();
+    },
+  );
+
+  it.each([
+    "product",
+    "blog-post",
+    "event",
+    "request",
+    "item",
+    "order",
+    "class",
+    "import",
+    "record",
+    "query",
+    "type",
+    "index",
+  ])("accepts %s with either ORM", (name) => {
+    expect(problem(name, "drizzle")).toBeUndefined();
+    expect(problem(name, "prisma")).toBeUndefined();
+  });
 });
 
 describe("pluralize", () => {
@@ -238,6 +302,12 @@ describe("generateModule", () => {
         dryRun: true,
       }),
     ).rejects.toThrow(/Refusing to overwrite/);
+  });
+
+  it("refuses a name that would not compile, before planning any file", async () => {
+    await expect(
+      generateModule({ root: process.cwd(), name: "page", fields: "title:string", dryRun: true }),
+    ).rejects.toThrow(/"page" cannot be generated: .*Page.*Choose another name/);
   });
 
   /** The files gen:module edits, copied where a test can break them and generate into. */
