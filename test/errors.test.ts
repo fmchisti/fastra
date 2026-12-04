@@ -22,6 +22,10 @@ const buildErrorApp = async (): Promise<FastifyInstance> => {
     const { status } = request.params as { status: string };
     throw new HttpError(Number(status), "Custom failure");
   });
+  app.get("/sdk-error", async () => {
+    // What a payment or storage SDK throws: a status of its own and a message meant for the developer
+    throw Object.assign(new Error("No such customer: cus_123 on account acct_456"), { statusCode: 404 });
+  });
   app.get("/crash", async () => {
     throw new Error("database password is hunter2");
   });
@@ -70,6 +74,29 @@ describe("global error handler", () => {
 
     expect(response.statusCode).toBe(status);
     expect(response.json()).toEqual({ error, message: "Custom failure" });
+  });
+
+  it("keeps the status of an error from elsewhere but not its message", async () => {
+    app = await buildErrorApp();
+
+    const response = await app.inject({ method: "GET", url: "/sdk-error" });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: "Not Found", message: "Not Found" });
+  });
+
+  it("keeps the message of Fastify's own errors", async () => {
+    app = await buildErrorApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/validate",
+      headers: { "content-type": "application/json" },
+      payload: "{",
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ message: string }>().message).toContain("not valid JSON");
   });
 
   it("hides internal error messages on 500", async () => {

@@ -163,7 +163,7 @@ It creates every file below with one example call, registers them at the `// @ge
 ### API conventions
 - All routes under `/api`. Every route has a Zod schema (including `response`) and docs, so `/api/docs` stays accurate.
 - `POST` → 201 with the created resource. `PATCH` → partial update, 200. `DELETE` → 204, no body. Lists → `{ items, page, pageSize, total, totalPages }` via `paginatedSchema` and `PaginationQuerySchema` (`pageSize` ≤ 100, `page` ≤ `MAX_PAGE`: deep offsets are expensive, so deeper lists need filters or keyset paging).
-- Errors: throw `new HttpError(status, message)`. The global handler returns `{ error, message, details? }`, adds validation `details`, and hides messages on 5xx. Document error codes with `ErrorResponseSchema`.
+- Errors: throw `new HttpError(status, message)`. The global handler returns `{ error, message, details? }`, adds validation `details`, and hides messages on 5xx. A 4xx message reaches the client only from an `HttpError` or one of Fastify's own errors: an error from an SDK keeps its status but not its message, so translate the ones clients should understand. Document error codes with `ErrorResponseSchema`.
 - Never catch errors just to send a response. Catch only to translate a known failure into an `HttpError` or to clean up.
 - Dates are `Date` in code (`z.date()` in responses) and ISO strings in JSON. IDs are UUIDs validated with `z.uuid()`.
 
