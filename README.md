@@ -313,7 +313,7 @@ docker run --rm --env-file .env api pnpm db:migrate:deploy
 docker run --env-file .env -p 3000:3000 api
 ```
 
-Multi-stage image on `node:22-alpine`, production dependencies only, runs as the `node` user, with a `HEALTHCHECK`. CI builds the image, runs migrations against Postgres, calls the API, and checks that `docker stop` exits cleanly.
+Multi-stage image on `node:22-alpine` (pinned to a digest, which Dependabot updates), production dependencies only, runs as the `node` user, with a `HEALTHCHECK`. CI builds the image, runs migrations against Postgres, calls the API, and checks that `docker stop` exits cleanly.
 <!-- @setup-if deploy=railway -->
 
 ### Railway

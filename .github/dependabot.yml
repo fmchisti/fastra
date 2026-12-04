@@ -24,6 +24,11 @@ updates:
       production:
         dependency-type: production
         update-types: [minor, patch]
+  # Base image digests in Dockerfile and Dockerfile.monorepo
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:
