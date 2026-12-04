@@ -118,7 +118,7 @@ pnpm verify
 <!-- @setup-endif -->
 - List route: pagination only by default. `--search name,description` adds `?search=` (case-insensitive, text fields), `--sort name,price` adds `?sort=&order=` (required fields; default stays `createdAt desc`), `--filter status,active` adds exact-match parameters (string, int, boolean, uuid, enum). The ORM repository and the in-memory fake implement the same rules, and `describeListContract` runs the same cases against both.
 - `--migrate` applies the migration (needs the database: `pnpm db:up`); without it run `pnpm db:migrate`. `pnpm routes` lists the registered routes and what each does without credentials. It exits 1 when a route's docs say otherwise.
-- Creates the module files, table, migration, fake, route tests, and repository contract tests, and registers the module at the `// @gen:` markers in `app.ts`, `container.ts`, `swagger.ts`, `test/helpers.ts`.
+- Creates the module files, table, migration, fake, route tests, and repository contract tests, and registers the module at the `// @gen:` markers in `app.ts`, `container.ts`, `swagger.ts`, `test/helpers.ts`. It checks every marker before it writes: when one is missing, nothing is created.
 - `--plural people` for irregular names, `--dry-run` to preview. It refuses to overwrite files.
 - In a terminal, `pnpm gen:module` and `pnpm gen:field <module>` without `--fields` ask for everything and print the equivalent command. Agents and scripts pass the flags.
 - **Remove a module** with `pnpm gen:remove product` (`--dry-run` to preview, `--yes` to skip the question): deletes its files and registrations and creates a migration that drops the table. Other code that uses the module then fails `pnpm verify`.

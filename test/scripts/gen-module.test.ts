@@ -1,3 +1,7 @@
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseFields, parseListOptions, parseModuleName, pluralize } from "../../scripts/gen/model.ts";
 import {
@@ -234,6 +238,55 @@ describe("generateModule", () => {
         dryRun: true,
       }),
     ).rejects.toThrow(/Refusing to overwrite/);
+  });
+
+  /** The files gen:module edits, copied where a test can break them and generate into. */
+  const copyOfProject = async (): Promise<string> => {
+    const dir = await mkdtemp(path.join(tmpdir(), "gen-module-"));
+    const orm = await detectOrm(process.cwd());
+    const files = [
+      "src/container.ts",
+      "src/app.ts",
+      "src/config/swagger.ts",
+      "src/db/index.ts",
+      "test/helpers.ts",
+      ...(orm === "drizzle" ? ["src/db/drizzle/schema/index.ts"] : []),
+    ];
+    for (const file of files) {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+      await cp(path.join(process.cwd(), file), path.join(dir, file));
+    }
+    return dir;
+  };
+
+  it("creates nothing when a // @gen: marker is missing", async () => {
+    const dir = await copyOfProject();
+    const helpers = path.join(dir, "test/helpers.ts");
+    await writeFile(helpers, (await readFile(helpers, "utf8")).replace("// @gen:fakes", "// moved"));
+    const containerBefore = await readFile(path.join(dir, "src/container.ts"), "utf8");
+
+    await expect(
+      generateModule({ root: dir, name: "widget", fields: "name:string", skipTooling: true }),
+    ).rejects.toThrow(/@gen:fakes.*\n.*Nothing was created/);
+
+    expect(existsSync(path.join(dir, "src/modules/widgets"))).toBe(false);
+    expect(existsSync(path.join(dir, "test/widgets.test.ts"))).toBe(false);
+    // The registrations that come before the broken one are not half-applied either
+    expect(await readFile(path.join(dir, "src/container.ts"), "utf8")).toBe(containerBefore);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("writes the module and registers it when every marker is there", async () => {
+    const dir = await copyOfProject();
+
+    await generateModule({ root: dir, name: "widget", fields: "name:string", skipTooling: true });
+
+    expect(existsSync(path.join(dir, "src/modules/widgets/routes.ts"))).toBe(true);
+    expect(await readFile(path.join(dir, "src/app.ts"), "utf8")).toContain("widgetRoutes");
+    expect(await readFile(path.join(dir, "test/helpers.ts"), "utf8")).toContain(
+      "createMemoryWidgetRepository",
+    );
+    await rm(dir, { recursive: true, force: true });
   });
 });
 

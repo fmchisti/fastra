@@ -94,12 +94,16 @@ export const planModule = (
   ];
 };
 
-const register = async (root: string, names: ModuleNames, orm: Orm) => {
+/**
+ * The files that register the module, with their new contents. Nothing is written here: a missing
+ * `// @gen:` marker throws before `generateModule` has created a single file.
+ */
+const planRegistrations = async (root: string, names: ModuleNames, orm: Orm): Promise<FileWrite[]> => {
   const { singular, plural } = names;
   const S = singular.pascal;
+  const edits: FileWrite[] = [];
   const edit = async (file: string, change: (content: string) => string) => {
-    const filePath = path.join(root, file);
-    await writeFile(filePath, change(await readFile(filePath, "utf8")));
+    edits.push({ path: file, content: change(await readFile(path.join(root, file), "utf8")) });
   };
 
   await edit("src/container.ts", (content) => {
@@ -154,6 +158,7 @@ const register = async (root: string, names: ModuleNames, orm: Orm) => {
       (content) => `${content.trimEnd()}\nexport * from "./${plural.kebab}.ts";\n`,
     );
   }
+  return edits;
 };
 
 export const run = async (command: string, args: string[], cwd: string) => {
@@ -260,6 +265,13 @@ export const generateModule = async (options: GenerateOptions): Promise<string[]
       `Refusing to overwrite existing files:\n${conflicts.map((file) => `  ${file.path}`).join("\n")}`,
     );
   }
+  // Every check comes before the first write, so a failure leaves no half-made module behind
+  const registrations = await planRegistrations(root, names, orm).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${message}\nNothing was created. gen:module registers a module at the // @gen: markers: put the marker back and run the command again.`,
+    );
+  });
   if (options.dryRun) return files.map((file) => file.path);
 
   // Prisma migrations are diffed against the schema as it was before this module
@@ -270,7 +282,7 @@ export const generateModule = async (options: GenerateOptions): Promise<string[]
     await mkdir(path.dirname(path.join(root, file.path)), { recursive: true });
     await writeFile(path.join(root, file.path), file.content);
   }
-  await register(root, names, orm);
+  for (const file of registrations) await writeFile(path.join(root, file.path), file.content);
 
   if (!options.skipTooling) {
     await createMigration(root, `add_${names.plural.snake}`, orm, previousPrismaSchema);
