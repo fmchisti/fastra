@@ -1,5 +1,6 @@
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
+import { setImmediate } from "node:timers/promises";
 import type { StorageProvider } from "../../src/storage/types.ts";
 
 export interface MemoryStorage extends StorageProvider {
@@ -13,6 +14,9 @@ export const createMemoryStorage = (options: { presign?: boolean } = {}): Memory
     name: "memory",
     objects,
     put: async ({ key, body, contentType }) => {
+      // Real providers do work before they read the stream (local disk creates the folder first).
+      // Waiting here fails any caller that starts the stream flowing before handing it over.
+      await setImmediate();
       const data = Buffer.isBuffer(body) ? body : await buffer(body);
       objects.set(key, { data, contentType });
     },

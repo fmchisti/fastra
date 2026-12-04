@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
-import type { Readable } from "node:stream";
+import { pipeline, type Readable, Transform } from "node:stream";
 import { HttpError } from "../../lib/errors.ts";
 import type { PresignedUpload, StorageProvider, StoredObject } from "../../storage/index.ts";
 import type { UploadedFile } from "./schema.ts";
@@ -31,6 +31,24 @@ export const isContentTypeAllowed = (contentType: string, allowed: string[]): bo
   return allowed.some((pattern) =>
     pattern.endsWith("/*") ? normalized.startsWith(pattern.slice(0, -1)) : normalized === pattern,
   );
+};
+
+/**
+ * Passes `source` through unchanged and counts its bytes.
+ * Do not count with a "data" listener on `source`: that starts the stream at once, and a provider
+ * that does anything before it reads (local disk creates the folder first) loses the start of the file.
+ */
+const countBytes = (source: Readable): { stream: Readable; size: () => number } => {
+  let size = 0;
+  const counter = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      size += chunk.length;
+      callback(null, chunk);
+    },
+  });
+  // Carries a failure on either side to the other. The provider reports it through put().
+  pipeline(source, counter, () => undefined);
+  return { stream: counter, size: () => size };
 };
 
 export interface FilesService {
@@ -64,19 +82,18 @@ export const createFilesService = (storage: StorageProvider, config: FilesConfig
     upload: async (userId, { filename, contentType, stream }) => {
       assertAllowed(contentType);
       const key = buildKey(userId, filename);
-      let size = 0;
-      stream.on("data", (chunk: Buffer) => {
-        size += chunk.length;
-      });
+      const counted = countBytes(stream);
 
       try {
-        await storage.put({ key, body: stream, contentType });
+        await storage.put({ key, body: counted.stream, contentType });
       } catch (error) {
-        // Remove partial uploads (e.g. size limit exceeded mid-stream)
+        // Read what the provider left, so the request can finish instead of waiting on an unread body
+        counted.stream.resume();
+        // Remove partial uploads
         await storage.delete(key).catch(() => undefined);
         throw error;
       }
-      return { key, contentType, size };
+      return { key, contentType, size: counted.size() };
     },
 
     download: async (userId, key) => {
