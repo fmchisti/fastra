@@ -12,10 +12,23 @@ This file is for changes to Fastra, the template itself. `pnpm setup:project` de
    - A path listed by several features is kept only if every feature keeps it (e.g. `src/auth/providers/better-auth/database/prisma.ts` needs Better Auth and Prisma).
    - `CONDITIONAL` covers combinations, e.g. the `todos` example with `keepWhen: "auth!=none&orm!=none"`, and removes their scripts and dependencies too.
 3. **Resolves directives** in `.ts`, `.mts`, `.prisma`, `.md`, `.mdc`, `.yml`, and `Dockerfile` files, and removes the directive comments.
-4. **Rewrites `package.json`** (with a project name, also drops Fastra's `repository`, `keywords`, `author`, and `license`; the `LICENSE` file is removed with the setup tool): removes dependencies and scripts owned only by unselected options, sets the selected options' scripts, and removes the setup tool.
+4. **Rewrites `package.json`** (with a project name, also drops Fastra's `repository`, `keywords`, `author`, and `license`; the `LICENSE` file is removed with the setup tool): removes dependencies and scripts owned only by unselected options, and sets the selected options' scripts. The setup tool stays for now (step 7).
 5. **Generates `.env.example`** from `CORE_ENV` plus the selected options' `env`.
-6. Runs `pnpm install`. The lockfile was made with every provider installed, and pnpm keeps a dependency resolved against removed packages while it stays locked (`drizzle-orm` against `@prisma/client`, an optional peer), which would leave Prisma and its engines in a Drizzle project and its Docker image. So setup first drops such dependencies (`dependenciesWithStalePeers`) from the lockfile with one `--lockfile-only` run; every other locked version is kept. The install also deletes the unselected providers from `node_modules` instead of leaving them for pnpm's one-week cache. Then it regenerates the initial migration for the selected schema, creates the public `notes` example when there is a database but no auth, formats with Biome, and type-checks.
-7. Creates `.env` from the new `.env.example` with generated secrets (`scripts/init-env.ts`), unless one exists.
+6. Runs `pnpm install`. The lockfile was made with every provider installed, and pnpm keeps a dependency resolved against removed packages while it stays locked (`drizzle-orm` against `@prisma/client`, an optional peer), which would leave Prisma and its engines in a Drizzle project and its Docker image. So setup first drops such dependencies (`dependenciesWithStalePeers`) from the lockfile with one `--lockfile-only` run; every other locked version is kept. The install also deletes the unselected providers from `node_modules` instead of leaving them for pnpm's one-week cache. Then it regenerates the initial migration for the selected schema and creates the public `notes` example when there is a database but no auth.
+7. **Removes the setup tool**: the paths in `SETUP_PATHS`, its scripts and dev dependencies, and every `@setup-template-only` block. A second, short `pnpm install` takes its dependencies out of the lockfile. `--keep-setup` skips this step; a later run without it does it.
+8. Formats with Biome and type-checks.
+9. Creates `.env` from the new `.env.example` with generated secrets (`scripts/init-env.ts`), unless one exists.
+
+### When a step fails
+
+The flow is in `setup/steps.ts` (`runSetup`); `setup/cli.ts` only asks the questions and prints.
+
+- **Nothing changes when the selection cannot be applied.** Steps 2 to 5 are worked out in memory first (`planSelection` in `setup/engine.ts`), once as the project will be with the setup tool and once without it. A malformed directive stops setup there, with every file as it was.
+- **The setup tool removes itself last among the steps that depend on the machine.** The install, the migration tools, and the module generator fail for reasons outside the project: no network, a registry error, an install script pnpm did not approve. Until they have run, `setup/` and its dependencies are still there.
+- **A second run continues.** Before the first deletion, setup saves the project name and the choices in `setup/.state.json`. `pnpm setup:project` finds that file, asks nothing, skips the git check (the tree is dirty by then), and refuses options that differ from it, because what was not selected is already deleted. Each step up to step 7 can run again on its own result: applying the selection twice changes nothing, the initial migration is regenerated, and the example module is skipped when it exists.
+- After step 7 the tool is gone. If formatting, the type-check, or `.env` fails then, setup prints the commands that were left (`pnpm check:fix`, `pnpm type-check`, `pnpm env:init`).
+
+`test/setup/steps.test.ts` fails a step at each of these points and compares the result with an uninterrupted run. Keep these properties when changing the flow.
 
 ## Directives
 

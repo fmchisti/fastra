@@ -112,7 +112,7 @@ pnpm setup:project
 git add -A && git commit -m "chore: configure project" && git push
 ```
 
-`setup:project` asks for the project name and five choices, then removes unselected providers (code, tests, dependencies, env vars), regenerates the initial migration, formats, and type-checks. Non-interactive:
+`setup:project` asks for the project name and five choices, then removes unselected providers (code, tests, dependencies, env vars), regenerates the initial migration, formats, and type-checks. If a step fails (the install without a network, for example), fix the problem and run `pnpm setup:project` again: it continues with the choices you made. Non-interactive:
 
 ```bash
 pnpm setup:project --name shop-api --auth logto --orm prisma --storage s3 --redis redis --deploy railway --yes

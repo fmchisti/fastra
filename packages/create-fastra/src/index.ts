@@ -308,13 +308,16 @@ const main = async () => {
   // Adding a workspace package always changes the root lockfile; CI environments default to frozen
   let installed = false;
   let setupDone = false;
+  let setupRemoved = false;
   try {
     installed = (await run("pnpm", ["install", "--no-frozen-lockfile"], target)) === 0;
     if (installed) {
       p.log.step("Creating your project");
       const setupCode = await run("pnpm", ["setup:project", ...setupArgs], target);
-      // Setup deletes itself when it finishes; if it is still there, it was cancelled or failed
-      setupDone = setupCode === 0 && !existsSync(path.join(target, "setup"));
+      // Setup deletes itself once the project is built; if it is still there, it was cancelled or
+      // a step failed, and running it again continues with the same choices
+      setupRemoved = !existsSync(path.join(target, "setup"));
+      setupDone = setupCode === 0 && setupRemoved;
     }
   } catch (error) {
     // pnpm could not be started at all
@@ -335,7 +338,10 @@ const main = async () => {
   }
   if (!setupDone) {
     fail(
-      `Setup did not finish. Run it again with: cd ${relative} && pnpm setup:project${leftoverBuildsNote(addedBuilds)}`,
+      setupRemoved
+        ? // Only formatting, the type-check, or .env were left: setup printed the commands
+          `The project is in ${relative}, but its last step failed. Fix the error, then run the commands setup listed above.${leftoverBuildsNote(addedBuilds)}`
+        : `Setup did not finish. Run it again with: cd ${relative} && pnpm setup:project${leftoverBuildsNote(addedBuilds)}`,
     );
   }
 

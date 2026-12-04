@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -69,6 +70,9 @@ export const formatProject = async (cwd: string, run: Runner = quietRunner): Pro
  * A database without auth has no example table (todos is user-owned), so create a public
  * `notes` module with the generator. Call after `regenerateDatabaseArtifacts`: the generator
  * then adds its migration on top of the clean initial state (no rename prompts).
+ *
+ * Does nothing when the module is already there: setup calls this again when it continues after
+ * a step that failed, and the initial migration it regenerated first then covers the table.
  */
 export const createExampleModule = async (
   cwd: string,
@@ -76,6 +80,7 @@ export const createExampleModule = async (
   run: Runner = quietRunner,
 ): Promise<boolean> => {
   if (selection.orm === "none" || selection.auth !== "none") return false;
+  if (existsSync(path.join(cwd, "src/modules/notes"))) return false;
   await run("pnpm", ["exec", "tsx", "scripts/gen-module.ts", "note", "--fields", "title:string body:text?"], {
     cwd,
     env: process.env,
