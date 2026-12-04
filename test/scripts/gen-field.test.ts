@@ -34,17 +34,13 @@ describe("planFieldEdits", () => {
     const schema = files["src/modules/blog-posts/schema.ts"] ?? "";
 
     expect(schema).toMatch(
-      /body: z\.string\(\)\.nullable\(\),\n {2}subtitle: z\.string\(\)\.nullable\(\),\n {2}views: z\.number\(\)\.int\(\),\n {2}publishedAt: z\.date\(\)\.nullable\(\),\n {2}createdAt:/,
+      /body: z\.string\(\)\.nullable\(\),\n {2}subtitle: z\.string\(\)\.nullable\(\),\n {2}views: z\.int32\(\),\n {2}publishedAt: z\.date\(\)\.nullable\(\),\n {2}createdAt:/,
     );
     // POST body: required stays required, optional defaults to null
-    expect(schema).toMatch(
-      / {2}views: z\.number\(\)\.int\(\),\n(?:.*\n)*?\}\);\n\nexport type CreateBlogPostInput/,
-    );
+    expect(schema).toMatch(/ {2}views: z\.int32\(\),\n(?:.*\n)*?\}\);\n\nexport type CreateBlogPostInput/);
     expect(schema).toContain("subtitle: z.string().trim().min(1).max(255).nullable().default(null),");
     // PATCH body: everything optional, inside the inner object
-    expect(schema).toMatch(
-      / {4}views: z\.number\(\)\.int\(\)\.optional\(\),\n(?:.*\n)*? {2}\}\)\n {2}\.refine/,
-    );
+    expect(schema).toMatch(/ {4}views: z\.int32\(\)\.optional\(\),\n(?:.*\n)*? {2}\}\)\n {2}\.refine/);
 
     expect(files["src/modules/blog-posts/repository/drizzle.ts"]).toMatch(
       /body: row\.body,\n {2}subtitle: row\.subtitle,\n {2}views: row\.views,\n {2}publishedAt: row\.publishedAt,\n {2}createdAt:/,

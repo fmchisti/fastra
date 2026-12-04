@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { AnchorError } from "./gen/edit.ts";
@@ -13,6 +13,7 @@ Remove a module created with gen:module: its files, its registrations, and a mig
 Usage:
   pnpm gen:remove <module> [--plural <name>] [--yes] [--dry-run]
 
+Deletes the module's whole folder, also files you added to it: they are listed before anything is deleted.
 Asks for confirmation unless --yes. Nothing is changed unless every registration can be removed.
 The table's data is lost when the migration is applied: review it, and never apply it to a database you need.
 `;
@@ -74,6 +75,11 @@ export const registrationsOf = (names: ModuleNames, orm: Orm): Removal[] => {
 export interface RemovalPlan {
   /** Existing files to delete */
   files: string[];
+  /**
+   * Files in the module's folder that `gen:module` did not create (a client, a helper, a second
+   * repository). The folder goes as a whole, so they are deleted too and must be shown first.
+   */
+  addedByHand: string[];
   /** Registration files with their new contents */
   edits: { path: string; content: string }[];
 }
@@ -86,6 +92,10 @@ export const planRemoval = async (root: string, names: ModuleNames, orm: Orm): P
   const files = planModule(names, parseFields("name:string"), orm)
     .map((file) => file.path)
     .filter((file) => existsSync(path.join(root, file)));
+  const inFolder = (await readdir(path.join(root, moduleDir), { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+  const addedByHand = inFolder.filter((file) => !files.includes(file)).sort();
 
   const edits: RemovalPlan["edits"] = [];
   for (const { file, patterns } of registrationsOf(names, orm)) {
@@ -96,7 +106,7 @@ export const planRemoval = async (root: string, names: ModuleNames, orm: Orm): P
     }
     edits.push({ path: file, content });
   }
-  return { files, edits };
+  return { files, addedByHand, edits };
 };
 
 export interface RemoveOptions {
@@ -154,8 +164,13 @@ const main = async () => {
     throw error;
   });
 
+  const listed = (files: string[]) => files.map((file) => `  ${file}`).join("\n");
+  const byHand =
+    plan.addedByHand.length === 0
+      ? ""
+      : `\nand these files, which gen:module did not create (move them first to keep them):\n${listed(plan.addedByHand)}`;
   console.log(
-    `${values["dry-run"] ? "Would delete" : "Deleting"}:\n${plan.files.map((file) => `  ${file}`).join("\n")}
+    `${values["dry-run"] ? "Would delete" : "Deleting"}:\n${listed(plan.files)}${byHand}
 and its lines in: ${plan.edits.map((edit) => edit.path).join(", ")}
 plus a migration that drops the "${names.plural.snake}" table.`,
   );

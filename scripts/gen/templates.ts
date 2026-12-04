@@ -1,4 +1,12 @@
-import { type Field, hasListOptions, type ListOptions, type ModuleNames, NO_LIST_OPTIONS } from "./model.ts";
+import {
+  type Field,
+  hasListOptions,
+  INT_MAX,
+  INT_MIN,
+  type ListOptions,
+  type ModuleNames,
+  NO_LIST_OPTIONS,
+} from "./model.ts";
 
 export interface TemplateContext {
   names: ModuleNames;
@@ -15,7 +23,7 @@ const listOf = (context: TemplateContext): ListOptions => context.list ?? NO_LIS
 const filterZod = (field: Field): string => {
   switch (field.type) {
     case "int":
-      return "z.coerce.number<string>().int()";
+      return `z.coerce.number<string>().int().min(${INT_MIN}).max(${INT_MAX})`;
     case "boolean":
       return 'z.enum(["true", "false"]).transform((value) => value === "true")';
     case "uuid":
@@ -85,9 +93,10 @@ const typeSpec = (field: Field, names: ModuleNames): TypeSpec => {
         default: quoted,
       };
     case "int":
+      // int32: the range of the column. A larger number passes z.number().int() and fails in the database.
       return {
-        response: "z.number().int()",
-        input: "z.number().int()",
+        response: "z.int32()",
+        input: "z.int32()",
         drizzle: { builder: "integer", column: (c) => `integer("${c}")` },
         prisma: { type: "Int", attributes: "" },
         sample: { create: "42", update: "7" },
@@ -551,18 +560,23 @@ ${lines(
   "      ",
 )}
     };
-    const order = query.order ?? "desc";
+    ${
+      // Without --sort the query has no `sort` and `order`: the list is newest first
+      list.sort.length > 0
+        ? `const order = query.order ?? "desc";
     const orderBy = {
       createdAt: { createdAt: order },
 ${lines(
   list.sort.map((f) => `${f.name}: { ${f.name}: order },`),
   "      ",
 )}
-    }[query.sort ?? "createdAt"];
+    }[query.sort ?? "createdAt"];`
+        : ""
+    }
     const [rows, total] = await prisma.$transaction([
       prisma.${model}.findMany({
         where,
-        orderBy: [orderBy, { id: order }],
+        orderBy: ${list.sort.length > 0 ? "[orderBy, { id: order }]" : '[{ createdAt: "desc" }, { id: "desc" }]'},
         take: query.pageSize,
         skip: toOffset(query),
       }),
@@ -856,9 +870,14 @@ export const fakeTemplate = (context: TemplateContext) => {
       ? `(row.${f.name} ?? "").toLowerCase().includes(term)`
       : `row.${f.name}.toLowerCase().includes(term)`,
   );
+  // With --sort alone every row matches: no `matches` then, which would not use its parameters
+  const narrows = list.search.length > 0 || list.filter.length > 0;
+  const matching = (rows: string) => (narrows ? `${rows}.filter((row) => matches(row, query))` : rows);
   // The same rules as the ORM implementation, so the contract tests hold both to one behaviour
   const listHelpers = custom
-    ? `
+    ? `${
+        narrows
+          ? `
 const matches = (row: ${S}, query: ${S}ListQuery): boolean => {
   ${list.search.length > 0 ? `const term = query.search?.toLowerCase();\n  if (term && !(${searchable.join(" || ")})) return false;` : ""}
 ${lines(
@@ -869,7 +888,9 @@ ${lines(
 )}
   return true;
 };
-
+`
+          : ""
+      }
 const sorted = (rows: ${S}[]${list.sort.length > 0 ? `, query: ${S}ListQuery` : ""}): ${S}[] => {
   ${
     list.sort.length > 0
@@ -920,7 +941,7 @@ export const createMemory${S}Repository = (): ${S}Repository => {
 
   return {
     list: async (query) => {
-      const all = ${custom ? `sorted([...rows.values()].filter((row) => matches(row, query))${sortArg});` : "[...rows.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());"}
+      const all = ${custom ? `sorted(${matching("[...rows.values()]")}${sortArg});` : "[...rows.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());"}
       const start = (query.page - 1) * query.pageSize;
       return { items: all.slice(start, start + query.pageSize), total: all.length };
     },
@@ -963,7 +984,7 @@ export const createMemory${S}Repository = (): ${S}Repository => {
   return {
     list: async (userId, query) => {
       const own = [...rows.values()].filter((row) => row.userId === userId)${custom ? ".map(strip)" : ""};
-      const matching = ${custom ? `sorted(own.filter((row) => matches(row, query))${sortArg});` : "own.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());"}
+      const matching = ${custom ? `sorted(${matching("own")}${sortArg});` : "own.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());"}
       const start = (query.page - 1) * query.pageSize;
       return { items: matching.slice(start, start + query.pageSize)${custom ? "" : ".map(strip)"}, total: matching.length };
     },

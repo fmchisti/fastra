@@ -1,10 +1,16 @@
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseFields, parseListOptions, parseModuleName, pluralize } from "../../scripts/gen/model.ts";
+import { nameProblem } from "../../scripts/gen/names.ts";
 import {
   addImport,
   detectOrm,
   generateModule,
   insertBeforeMarker,
+  type Orm,
   planModule,
 } from "../../scripts/gen-module.ts";
 import { escapeLike } from "../../src/lib/crud.ts";
@@ -44,6 +50,76 @@ describe("parseModuleName", () => {
 
   it("rejects a plural equal to the singular", () => {
     expect(() => parseModuleName("sheep", "sheep")).toThrow(/--plural/);
+  });
+
+  // The plural names the module's folder: "../../x" would write outside src/modules
+  it.each(["../../x", "a/b", "people.ts", ""])(
+    "rejects the plural %j, which is not a plain name",
+    (plural) => {
+      expect(() => parseModuleName("person", plural)).toThrow(/Invalid plural/);
+    },
+  );
+});
+
+describe("names the generated code cannot carry", () => {
+  const fields = parseFields("name:string price:decimal stock:int status:enum(draft,published)");
+  const list = parseListOptions(fields, { search: "name", sort: "price", filter: "status" });
+  const problem = (name: string, orm: Orm, plural?: string) =>
+    nameProblem(
+      parseModuleName(name, plural, { allowReserved: true }),
+      (names) => planModule(names, fields, orm, true, list),
+      orm,
+    );
+
+  it.each([
+    ["page", /needs the name Page/],
+    ["http-error", /needs the name HttpError/],
+    ["partial", /needs the name Partial/],
+    ["app-database", /needs the name AppDatabase/],
+    ["date", /JavaScript built-in/],
+    ["map", /JavaScript built-in/],
+    ["error", /JavaScript built-in/],
+    ["promise", /JavaScript built-in/],
+  ])("refuses %s with either ORM", (name, reason) => {
+    expect(problem(name, "drizzle")).toMatch(reason);
+    expect(problem(name, "prisma")).toMatch(reason);
+  });
+
+  it("refuses a name whose Drizzle table constant the repository uses for something else", () => {
+    expect(problem("row", "drizzle")).toMatch(/needs the name rows/);
+    expect(problem("thing", "drizzle", "where")).toMatch(/needs the name where/);
+    expect(problem("thing", "drizzle", "uuid")).toMatch(/needs the name uuid/);
+  });
+
+  it("refuses a plural that is a reserved word, because it names the Drizzle table constant", () => {
+    expect(problem("thing", "drizzle", "delete")).toMatch(/reserved word/);
+    expect(problem("thing", "prisma", "delete")).toBeUndefined();
+  });
+
+  it.each(["int", "json", "decimal", "date-time"])(
+    "refuses %s with Prisma, which has a type of that name",
+    (name) => {
+      expect(problem(name, "prisma")).toMatch(/Prisma does not allow/);
+      expect(problem(name, "drizzle")).toBeUndefined();
+    },
+  );
+
+  it.each([
+    "product",
+    "blog-post",
+    "event",
+    "request",
+    "item",
+    "order",
+    "class",
+    "import",
+    "record",
+    "query",
+    "type",
+    "index",
+  ])("accepts %s with either ORM", (name) => {
+    expect(problem(name, "drizzle")).toBeUndefined();
+    expect(problem(name, "prisma")).toBeUndefined();
   });
 });
 
@@ -170,6 +246,43 @@ describe("list options in generated code", () => {
     expect(file("drizzle", "repository/drizzle.ts")).toContain("eq(products.userId, userId),");
     expect(file("prisma", "repository/prisma.ts")).toMatch(/const where = \{\n\s+userId,/);
   });
+
+  it.each(["drizzle", "prisma"] as const)(
+    "reads sort and order from the query only with --sort (%s)",
+    (orm) => {
+      const repository = (options: { search?: string; sort?: string; filter?: string }) =>
+        planModule(names, fields, orm, true, parseListOptions(fields, options)).find((f) =>
+          f.path.endsWith(`repository/${orm}.ts`),
+        )?.content ?? "";
+
+      // The query schema has `sort` and `order` only with --sort: reading them without it does not compile
+      for (const options of [
+        { search: "name" },
+        { filter: "status" },
+        { search: "name", filter: "status" },
+      ]) {
+        expect(repository(options)).not.toMatch(/query\.(sort|order)/);
+        expect(repository(options)).toMatch(/createdAt/);
+      }
+      expect(repository({ sort: "stock" })).toMatch(/query\.sort/);
+    },
+  );
+
+  it.each([true, false])(
+    "gives the fake a filter only when the list can be narrowed (owned: %s)",
+    (owned) => {
+      const fake = (options: { search?: string; sort?: string; filter?: string }) =>
+        planModule(names, fields, "drizzle", owned, parseListOptions(fields, options)).find((f) =>
+          f.path.startsWith("test/fakes/"),
+        )?.content ?? "";
+
+      // With --sort alone a `matches` would ignore both of its parameters, which the linter reports
+      expect(fake({ sort: "stock" })).not.toContain("matches");
+      expect(fake({ sort: "stock" })).toContain("sorted(");
+      expect(fake({ filter: "status" })).toContain(".filter((row) => matches(row, query))");
+      expect(fake({ search: "name", sort: "stock" })).toContain(".filter((row) => matches(row, query))");
+    },
+  );
 });
 
 describe("source editing", () => {
@@ -197,9 +310,10 @@ describe("generateModule", () => {
   });
 
   it("plans the full module in a dry run without writing", async () => {
+    // A name no project has a module for: this test also runs in generated projects
     const files = await generateModule({
       root: process.cwd(),
-      name: "widget",
+      name: "dry-run-probe",
       fields: "name:string",
       dryRun: true,
     });
@@ -207,10 +321,10 @@ describe("generateModule", () => {
 
     expect(files).toEqual(
       expect.arrayContaining([
-        "src/modules/widgets/routes.ts",
-        `src/modules/widgets/repository/${orm}.ts`,
-        "test/widgets.test.ts",
-        `test/repositories/widgets.${orm}.test.ts`,
+        "src/modules/dry-run-probes/routes.ts",
+        `src/modules/dry-run-probes/repository/${orm}.ts`,
+        "test/dry-run-probes.test.ts",
+        `test/repositories/dry-run-probes.${orm}.test.ts`,
       ]),
     );
   });
@@ -226,6 +340,85 @@ describe("generateModule", () => {
         dryRun: true,
       }),
     ).rejects.toThrow(/Refusing to overwrite/);
+  });
+
+  it("refuses a name that would not compile, before planning any file", async () => {
+    await expect(
+      generateModule({ root: process.cwd(), name: "page", fields: "title:string", dryRun: true }),
+    ).rejects.toThrow(/"page" cannot be generated: .*Page.*Choose another name/);
+  });
+
+  /** The files gen:module edits, copied where a test can break them and generate into. */
+  const copyOfProject = async (): Promise<string> => {
+    const dir = await mkdtemp(path.join(tmpdir(), "gen-module-"));
+    const orm = await detectOrm(process.cwd());
+    const files = [
+      "src/container.ts",
+      "src/app.ts",
+      "src/config/swagger.ts",
+      "src/db/index.ts",
+      "test/helpers.ts",
+      ...(orm === "drizzle" ? ["src/db/drizzle/schema/index.ts"] : []),
+    ];
+    for (const file of files) {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+      await cp(path.join(process.cwd(), file), path.join(dir, file));
+    }
+    return dir;
+  };
+
+  it("creates nothing when a // @gen: marker is missing", async () => {
+    const dir = await copyOfProject();
+    const helpers = path.join(dir, "test/helpers.ts");
+    await writeFile(helpers, (await readFile(helpers, "utf8")).replace("// @gen:fakes", "// moved"));
+    const containerBefore = await readFile(path.join(dir, "src/container.ts"), "utf8");
+
+    await expect(
+      generateModule({ root: dir, name: "widget", fields: "name:string", skipTooling: true }),
+    ).rejects.toThrow(/@gen:fakes.*\n.*Nothing was created/);
+
+    expect(existsSync(path.join(dir, "src/modules/widgets"))).toBe(false);
+    expect(existsSync(path.join(dir, "test/widgets.test.ts"))).toBe(false);
+    // The registrations that come before the broken one are not half-applied either
+    expect(await readFile(path.join(dir, "src/container.ts"), "utf8")).toBe(containerBefore);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("writes the module and registers it when every marker is there", async () => {
+    const dir = await copyOfProject();
+
+    await generateModule({ root: dir, name: "widget", fields: "name:string", skipTooling: true });
+
+    expect(existsSync(path.join(dir, "src/modules/widgets/routes.ts"))).toBe(true);
+    expect(await readFile(path.join(dir, "src/app.ts"), "utf8")).toContain("widgetRoutes");
+    expect(await readFile(path.join(dir, "test/helpers.ts"), "utf8")).toContain(
+      "createMemoryWidgetRepository",
+    );
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe("int fields", () => {
+  const names = parseModuleName("product");
+  const schema = (fields: string, filter?: string) => {
+    const parsed = parseFields(fields);
+    const list = parseListOptions(parsed, { filter });
+    return planModule(names, parsed, "drizzle", true, list).find((file) => file.path.endsWith("schema.ts"))
+      ?.content;
+  };
+
+  // A Postgres integer holds 32 bits: 3e9 passed z.number().int() and failed in the database with a 500
+  it("accept only what the integer column can hold", () => {
+    expect(schema("stock:int")).toContain("stock: z.int32(),");
+    expect(schema("stock:int")).not.toContain("z.number().int()");
+    expect(schema("stock:int", "stock")).toContain(
+      "stock: z.coerce.number<string>().int().min(-2147483648).max(2147483647).optional(),",
+    );
+  });
+
+  it("refuse a default the column cannot hold", () => {
+    expect(() => parseFields("stock:int=3000000000")).toThrow(/whole number from -2147483648 to 2147483647/);
+    expect(parseFields("stock:int=2147483647")[0]?.default).toBe("2147483647");
   });
 });
 

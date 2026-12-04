@@ -46,7 +46,7 @@ export interface Field {
 }
 
 export const FIELD_SYNTAX = `Fields: name:type[?][!index][=default], separated by spaces.
-Types: string (≤255), text, int, float, decimal (money: 12 digits, 2 decimals, a string like "19.99" in JSON),
+Types: string (≤255), text, int (32-bit), float, decimal (money: 12 digits, 2 decimals, a string like "19.99" in JSON),
        boolean, datetime, uuid, enum(a,b,...).
   ?        optional (nullable)
   !index   index the column
@@ -86,9 +86,12 @@ export const toForms = (words: string[]): NameForms => {
   };
 };
 
+/** A name the generators accept. It ends up in identifiers, file names, and table names. */
+const NAME_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
 /** Name forms for something that has no plural, like an external API client: "open-weather". */
 export const parseName = (input: string): NameForms => {
-  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(input)) {
+  if (!NAME_PATTERN.test(input)) {
     throw new Error(`Invalid name "${input}": use letters, numbers, - or _ (e.g. weather, open-weather)`);
   }
   return toForms(splitWords(input));
@@ -107,8 +110,12 @@ export const parseModuleName = (
   // Reserved names cannot be created, but commands that change an existing module accept them
   { allowReserved = false }: { allowReserved?: boolean } = {},
 ): ModuleNames => {
-  if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(input)) {
+  if (!NAME_PATTERN.test(input)) {
     throw new Error(`Invalid module name "${input}": use letters, numbers, - or _ (e.g. product, blog-post)`);
+  }
+  // The plural becomes a folder and file name: "../../x" would write outside src/modules
+  if (plural !== undefined && !NAME_PATTERN.test(plural)) {
+    throw new Error(`Invalid plural "${plural}": use letters, numbers, - or _ (e.g. people, blog-posts)`);
   }
   const words = splitWords(input);
   const singular = toForms(words);
@@ -143,10 +150,15 @@ const splitSpecs = (input: string): string[] => {
   return specs;
 };
 
+/** The range of a Postgres `integer` column, which is what an `int` field becomes. */
+export const INT_MIN = -2_147_483_648;
+export const INT_MAX = 2_147_483_647;
+const fitsInt = (value: string): boolean => Number(value) >= INT_MIN && Number(value) <= INT_MAX;
+
 const DEFAULT_PATTERN: Partial<Record<FieldType, { pattern: RegExp; hint: string }>> = {
   string: { pattern: /^[^"\\`$]+$/, hint: "text without quotes or backslashes" },
   text: { pattern: /^[^"\\`$]+$/, hint: "text without quotes or backslashes" },
-  int: { pattern: /^-?\d+$/, hint: "a whole number" },
+  int: { pattern: /^-?\d+$/, hint: `a whole number from ${INT_MIN} to ${INT_MAX}` },
   float: { pattern: /^-?\d+(\.\d+)?$/, hint: "a number" },
   decimal: { pattern: /^-?\d{1,10}(\.\d{1,2})?$/, hint: "a number with up to 2 decimals" },
   boolean: { pattern: /^(true|false)$/, hint: "true or false" },
@@ -209,7 +221,9 @@ export const parseFields = (input: string): Field[] => {
         throw new Error(`${name}: an optional field defaults to null; remove ? or the default`);
       const rule = DEFAULT_PATTERN[type];
       const valid =
-        type === "enum" ? (field.values ?? []).includes(defaultValue) : rule?.pattern.test(defaultValue);
+        type === "enum"
+          ? (field.values ?? []).includes(defaultValue)
+          : rule?.pattern.test(defaultValue) && (type !== "int" || fitsInt(defaultValue));
       if (!valid) {
         const expected = type === "enum" ? `one of ${field.values?.join(", ")}` : rule?.hint;
         throw new Error(

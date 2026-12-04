@@ -109,7 +109,7 @@ pnpm gen:module product --fields "name:string price:decimal stock:int=0 status:e
 pnpm verify
 ```
 
-- Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int`, `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
+- Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int` (32-bit like the column: a larger number is a 400), `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
 <!-- @setup-if auth!=none -->
 - Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write: its POST, PATCH, and DELETE routes then each get a smaller rate limit than the global one.
 <!-- @setup-endif -->
@@ -118,10 +118,11 @@ pnpm verify
 <!-- @setup-endif -->
 - List route: pagination only by default. `--search name,description` adds `?search=` (case-insensitive, text fields), `--sort name,price` adds `?sort=&order=` (required fields; default stays `createdAt desc`), `--filter status,active` adds exact-match parameters (string, int, boolean, uuid, enum). The ORM repository and the in-memory fake implement the same rules, and `describeListContract` runs the same cases against both.
 - `--migrate` applies the migration (needs the database: `pnpm db:up`); without it run `pnpm db:migrate`. `pnpm routes` lists the registered routes and what each does without credentials. It exits 1 when a route's docs say otherwise.
-- Creates the module files, table, migration, fake, route tests, and repository contract tests, and registers the module at the `// @gen:` markers in `app.ts`, `container.ts`, `swagger.ts`, `test/helpers.ts`.
+- Creates the module files, table, migration, fake, route tests, and repository contract tests, and registers the module at the `// @gen:` markers in `app.ts`, `container.ts`, `swagger.ts`, `test/helpers.ts`. It checks every marker before it writes: when one is missing, nothing is created.
 - `--plural people` for irregular names, `--dry-run` to preview. It refuses to overwrite files.
+- It refuses a name the generated code cannot carry and says why: `page`, `row` (the code already uses that name), `date`, `map`, `error` (a JavaScript built-in). Pick a more specific one (`landing-page`, `error-report`).
 - In a terminal, `pnpm gen:module` and `pnpm gen:field <module>` without `--fields` ask for everything and print the equivalent command. Agents and scripts pass the flags.
-- **Remove a module** with `pnpm gen:remove product` (`--dry-run` to preview, `--yes` to skip the question): deletes its files and registrations and creates a migration that drops the table. Other code that uses the module then fails `pnpm verify`.
+- **Remove a module** with `pnpm gen:remove product` (`--dry-run` to preview, `--yes` to skip the question): deletes its folder (files you added to it too; they are listed first), tests, fake, and registrations, and creates a migration that drops the table. Other code that uses the module then fails `pnpm verify`.
 - **Add fields later** with `pnpm gen:field product --fields "sku:string? weight:float"`: it updates the schema (response, POST, PATCH), table, repository mapper, and test fake, and creates the migration. It writes nothing unless every file still has its insertion point; otherwise it lists the manual steps. Give a required field a default (`weight:float=0`), or the migration fails on a table that has rows.
 - Then customize: add validation to the schema, rules to the service, and extra query methods to the repository interface (plus fake and implementation).
 

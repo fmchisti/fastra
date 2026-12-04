@@ -1,7 +1,12 @@
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseModuleName } from "../../scripts/gen/model.ts";
 import { toFieldSpec } from "../../scripts/gen/prompt.ts";
-import { registrationsOf } from "../../scripts/gen-remove.ts";
+import { detectOrm, generateModule } from "../../scripts/gen-module.ts";
+import { planRemoval, registrationsOf, removeModule } from "../../scripts/gen-remove.ts";
 
 const names = parseModuleName("product-category");
 
@@ -108,5 +113,39 @@ describe("toFieldSpec", () => {
       }),
     ).toBe("status:enum(draft,published)!index=draft");
     expect(toFieldSpec({ name: "note", type: "text", optional: true, index: false })).toBe("note:text?");
+  });
+});
+
+describe("planRemoval", () => {
+  it("lists the files added by hand to the module's folder, because they are deleted with it", async () => {
+    const root = process.cwd();
+    const orm = await detectOrm(root);
+    const dir = await mkdtemp(path.join(tmpdir(), "gen-remove-"));
+    const files = [
+      "src/container.ts",
+      "src/app.ts",
+      "src/config/swagger.ts",
+      "src/db/index.ts",
+      "test/helpers.ts",
+      ...(orm === "drizzle" ? ["src/db/drizzle/schema/index.ts"] : []),
+    ];
+    for (const file of files) {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+      await cp(path.join(root, file), path.join(dir, file));
+    }
+    await generateModule({ root: dir, name: "widget", fields: "name:string", skipTooling: true });
+    await mkdir(path.join(dir, "src/modules/widgets/lib"), { recursive: true });
+    await writeFile(path.join(dir, "src/modules/widgets/client.ts"), "export const client = {};\n");
+    await writeFile(path.join(dir, "src/modules/widgets/lib/price.ts"), "export const price = 1;\n");
+
+    const plan = await planRemoval(dir, parseModuleName("widget"), orm);
+
+    expect(plan.addedByHand).toEqual(["src/modules/widgets/client.ts", "src/modules/widgets/lib/price.ts"]);
+    expect(plan.files).toContain("src/modules/widgets/routes.ts");
+    expect(plan.files).not.toContain("src/modules/widgets/client.ts");
+
+    await removeModule({ root: dir, module: "widget", skipTooling: true }, plan);
+    expect(existsSync(path.join(dir, "src/modules/widgets"))).toBe(false);
+    await rm(dir, { recursive: true, force: true });
   });
 });

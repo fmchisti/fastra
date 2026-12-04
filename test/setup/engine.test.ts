@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   allowBuildsFor,
   allowedOptions,
+  applySelection,
   auditIgnoreFor,
   dependenciesWithStalePeers,
   incompatibility,
   pathsToRemove,
+  planSelection,
   processDirectives,
   renameReadme,
   renderEnvExample,
@@ -15,7 +20,8 @@ import {
   validateProjectName,
   validateSelection,
 } from "../../setup/engine.ts";
-import { type FeatureManifest, features } from "../../setup/features.ts";
+import { type FeatureManifest, features, type Selection } from "../../setup/features.ts";
+import { createTemplate, filesOf } from "./template.ts";
 
 const manifest: Record<string, FeatureManifest> = {
   auth: {
@@ -164,7 +170,7 @@ describe("processDirectives", () => {
     expect(run(input)).toBe(["  // biome-ignore lint/x: reason", "code"].join("\n"));
   });
 
-  it("keeps @setup-template-only blocks only while the setup tool is kept", () => {
+  it("keeps @setup-template-only blocks, markers included, while the setup tool is kept", () => {
     const input = [
       "a",
       "<!-- @setup-template-only -->",
@@ -174,8 +180,24 @@ describe("processDirectives", () => {
     ].join("\n");
 
     expect(processDirectives(input, selection, "f", manifest, { keepTemplateOnly: false })).toBe("a\nb");
+    // The markers stay, so that a later pass without the setup tool can still drop the block
+    const kept = processDirectives(input, selection, "f", manifest, { keepTemplateOnly: true });
+    expect(kept).toBe(input);
+    expect(processDirectives(kept, selection, "f", manifest, { keepTemplateOnly: false })).toBe("a\nb");
+  });
+
+  it("does not read a kept @setup-template-only block for directives", () => {
+    // Text for maintainers describes directives; it is not one
+    const input = [
+      "<!-- @setup-template-only -->",
+      "- `@setup-select`, `@setup-if`: resolved and removed by setup.",
+      'import "./x/a.ts"; // @setup-select auth',
+      "<!-- @setup-endif -->",
+      'import "./auth/a.ts"; // @setup-select auth',
+    ].join("\n");
+
     expect(processDirectives(input, selection, "f", manifest, { keepTemplateOnly: true })).toBe(
-      "a\nchoose providers\nb",
+      [...input.split("\n").slice(0, 4), 'import "./auth/b-two.ts";'].join("\n"),
     );
   });
 
@@ -206,6 +228,79 @@ describe("processDirectives", () => {
     ["old previous-line select", "// @setup-select auth\nimport './a/x.ts';"],
   ])("throws on %s", (_label, input) => {
     expect(() => run(input)).toThrow();
+  });
+});
+
+describe("applySelection", () => {
+  const chosen: Selection = { auth: "none", orm: "drizzle", storage: "none", redis: "none", deploy: "none" };
+  const roots: string[] = [];
+  const template = async (files?: Record<string, string>) => {
+    const root = await createTemplate(files);
+    roots.push(root);
+    return root;
+  };
+  afterEach(async () => {
+    for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+  });
+
+  it("removes unselected paths, resolves directives, and removes the setup tool", async () => {
+    const root = await template();
+
+    const result = await applySelection(root, chosen, { removeSetup: true, projectName: "shop-api" });
+
+    const files = await filesOf(root);
+    expect(Object.keys(files).sort()).toEqual([
+      ".env.example",
+      "AGENTS.md",
+      "README.md",
+      "package.json",
+      "src/app.ts",
+      "src/db/drizzle/client.ts",
+    ]);
+    expect(files["src/app.ts"]).toBe('import "./db/drizzle/client.ts";\nexport const app = 1;\n');
+    expect(files["AGENTS.md"]).toBe("# AGENTS.md\n## Git\n");
+    expect(files["README.md"]).toMatch(/^# shop-api\n/);
+    // @clack/prompts stays: with a database, the generators ask their questions with it
+    expect(result.removedDependencies.sort()).toEqual(["@supabase/supabase-js", "tinyglobby"]);
+  });
+
+  it("deletes and writes nothing when a directive cannot be resolved", async () => {
+    // Sorted after every other file: the ones before it were already worked out
+    const root = await template({
+      "src/zz-broken.ts": "// Prose about @setup-select, not a directive\nexport const x = 1;\n",
+    });
+    const before = await filesOf(root);
+
+    await expect(applySelection(root, chosen, { removeSetup: true })).rejects.toThrow(/src\/zz-broken\.ts:1/);
+
+    expect(await filesOf(root)).toEqual(before);
+  });
+
+  it("gives the same project when the setup tool is kept first and removed later", async () => {
+    const atOnce = await template();
+    await applySelection(atOnce, chosen, { removeSetup: true, projectName: "shop-api" });
+
+    const root = await template();
+    await applySelection(root, chosen, { removeSetup: false, projectName: "shop-api" });
+    expect(existsSync(path.join(root, "setup/cli.ts"))).toBe(true);
+    // A second pass over its own result (setup continuing after a failed step) changes nothing
+    const kept = await filesOf(root);
+    await applySelection(root, chosen, { removeSetup: false, projectName: "shop-api" });
+    expect(await filesOf(root)).toEqual(kept);
+
+    await applySelection(root, chosen, { removeSetup: true, projectName: "shop-api" });
+    expect(await filesOf(root)).toEqual(await filesOf(atOnce));
+  });
+
+  it("plans without touching the folder", async () => {
+    const root = await template();
+    const before = await filesOf(root);
+
+    const plan = await planSelection(root, chosen, { removeSetup: true });
+
+    expect(plan.removed).toContain("setup");
+    expect(plan.writes.map((file) => file.path)).toContain("src/app.ts");
+    expect(await filesOf(root)).toEqual(before);
   });
 });
 
@@ -433,6 +528,21 @@ describe("real features manifest", () => {
       Object.entries(features).map(([id, feature]) => [id, feature.default]),
     );
     expect(() => validateSelection(defaults)).not.toThrow();
+  });
+
+  it.each([
+    ["kept", false],
+    ["removed", true],
+  ])("can be applied to the template with the setup tool %s", async (_case, removeSetup) => {
+    // Every directive in every file must resolve in both passes of `pnpm setup:project`
+    const selections = [
+      Object.fromEntries(Object.entries(features).map(([id, feature]) => [id, feature.default])),
+      Object.fromEntries(Object.keys(features).map((id) => [id, "none"])),
+    ];
+    for (const selection of selections) {
+      const plan = await planSelection(process.cwd(), selection as Selection, { removeSetup });
+      expect(plan.writes.length).toBeGreaterThan(0);
+    }
   });
 
   it("conditional entries reference known features, dependencies, and paths", async () => {
