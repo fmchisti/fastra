@@ -136,7 +136,7 @@ pnpm verify
 It creates every file below with one example call, registers them at the `// @gen:` markers, and adds the env variables to `.env.example` (and `.env`). Replace the example call and schemas with the real API. What it generates, and the rules for extending it:
 
 
-1. Write `client.ts`: a factory like `createWeatherClient({ baseUrl, apiKey, fetch = globalThis.fetch })` whose methods call the API and parse responses with Zod. Validate its env with `loadEnv` and add the variables to `.env.example`.
+1. Write `client.ts`: a factory like `createWeatherClient({ baseUrl, apiKey, fetch = globalThis.fetch })` whose methods call the API and parse responses with Zod. Pass every value that goes into a URL path through the generated `pathSegment`: the URL parser resolves `.` and `..`, also percent-encoded, into another path of the API. Validate its env with `loadEnv` and add the variables to `.env.example`.
 2. Add the client to `AppDependencies` and `createDependencies` in `src/container.ts`.
 3. Write `schema.ts`, `docs.ts`, `service.ts` (takes the client), `handler.ts`, `routes.ts` (receives the client via plugin options).
 4. Register routes in `src/app.ts`: `await app.register(weatherRoutes, { prefix: "/api", client: deps.weather })`.

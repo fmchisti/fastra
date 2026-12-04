@@ -48,8 +48,18 @@ export interface ${P}Client {
 }
 
 /**
+ * A value as one segment of a URL path. "." and ".." are refused: the URL parser resolves them,
+ * percent-encoded or not, so the request would go to another path of the API, with the API key.
+ */
+const pathSegment = (value: string): string => {
+  if (value === "." || value === "..") throw new HttpError(400, "Invalid ${name.words} id");
+  return encodeURIComponent(value);
+};
+
+/**
  * Typed wrapper around the ${name.words} API. Upstream problems (network, 5xx, unexpected body)
- * become 502, so callers never see raw upstream responses. Add one method per upstream call.
+ * become 502, so callers never see raw upstream responses. Add one method per upstream call,
+ * and pass every value that goes into a path through \`pathSegment\`.
  */
 export const create${P}Client = ({
   baseUrl,
@@ -57,9 +67,12 @@ export const create${P}Client = ({
   fetch = globalThis.fetch,
   timeoutMs = 10_000,
 }: ${P}ClientOptions): ${P}Client => {
+  // Keeps a path in the base URL (https://api.example.com/v1) in front of every request
+  const root = baseUrl.replace(/\\/+$/, "");
+
   const request = async (path: string): Promise<Response> => {
     try {
-      return await fetch(new URL(path, baseUrl), {
+      return await fetch(\`\${root}\${path}\`, {
         headers: { accept: "application/json", ...(apiKey && { authorization: \`Bearer \${apiKey}\` }) },
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -70,7 +83,7 @@ export const create${P}Client = ({
 
   return {
     getItem: async (id) => {
-      const response = await request(\`/items/\${encodeURIComponent(id)}\`);
+      const response = await request(\`/items/\${pathSegment(id)}\`);
       if (response.status === 404) return null;
       if (!response.ok) throw new HttpError(502, \`${P} API responded with \${response.status}\`);
 
@@ -281,6 +294,21 @@ describe("${name.words} client", () => {
     const [target, init] = fetch.mock.calls[0] ?? [];
     expect(String(target)).toBe("https://api.example.com/items/a%2F1");
     expect(new Headers(init?.headers).get("authorization")).toBe("Bearer test-key");
+  });
+
+  it("keeps a path in the base URL", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({ id: "1", name: "First" }));
+
+    await create${P}Client({ baseUrl: "https://api.example.com/v1/", fetch }).getItem("1");
+
+    expect(String(fetch.mock.calls[0]?.[0])).toBe("https://api.example.com/v1/items/1");
+  });
+
+  it.each([".", ".."])("refuses %s as an id instead of requesting another path", async (id) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({}));
+
+    await expect(clientWith(fetch).getItem(id)).rejects.toMatchObject({ statusCode: 400 });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("returns null for 404", async () => {

@@ -51,6 +51,21 @@ describe("planClient", () => {
   });
 });
 
+describe("client template", () => {
+  const client =
+    planClient(parseName("weather"), false).find((file) => file.path.endsWith("client.ts"))?.content ?? "";
+
+  it("refuses dot segments, which the URL parser would resolve into another path", () => {
+    expect(client).toContain('if (value === "." || value === "..") throw new HttpError(400');
+    expect(client).toContain("pathSegment(id)");
+  });
+
+  it("keeps the path of the base URL", () => {
+    expect(client).not.toContain("new URL(path, baseUrl)");
+    expect(client).toContain("const root = baseUrl.replace(");
+  });
+});
+
 describe("generateClient", () => {
   it("writes the module and registers it at every marker", async () => {
     await createProject();
