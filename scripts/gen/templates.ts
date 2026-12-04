@@ -1,4 +1,12 @@
-import { type Field, hasListOptions, type ListOptions, type ModuleNames, NO_LIST_OPTIONS } from "./model.ts";
+import {
+  type Field,
+  hasListOptions,
+  INT_MAX,
+  INT_MIN,
+  type ListOptions,
+  type ModuleNames,
+  NO_LIST_OPTIONS,
+} from "./model.ts";
 
 export interface TemplateContext {
   names: ModuleNames;
@@ -15,7 +23,7 @@ const listOf = (context: TemplateContext): ListOptions => context.list ?? NO_LIS
 const filterZod = (field: Field): string => {
   switch (field.type) {
     case "int":
-      return "z.coerce.number<string>().int()";
+      return `z.coerce.number<string>().int().min(${INT_MIN}).max(${INT_MAX})`;
     case "boolean":
       return 'z.enum(["true", "false"]).transform((value) => value === "true")';
     case "uuid":
@@ -85,9 +93,10 @@ const typeSpec = (field: Field, names: ModuleNames): TypeSpec => {
         default: quoted,
       };
     case "int":
+      // int32: the range of the column. A larger number passes z.number().int() and fails in the database.
       return {
-        response: "z.number().int()",
-        input: "z.number().int()",
+        response: "z.int32()",
+        input: "z.int32()",
         drizzle: { builder: "integer", column: (c) => `integer("${c}")` },
         prisma: { type: "Int", attributes: "" },
         sample: { create: "42", update: "7" },

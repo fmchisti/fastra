@@ -109,7 +109,7 @@ pnpm gen:module product --fields "name:string price:decimal stock:int=0 status:e
 pnpm verify
 ```
 
-- Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int`, `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
+- Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int` (32-bit like the column: a larger number is a 400), `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
 <!-- @setup-if auth!=none -->
 - Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write: its POST, PATCH, and DELETE routes then each get a smaller rate limit than the global one.
 <!-- @setup-endif -->

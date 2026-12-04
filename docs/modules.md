@@ -13,6 +13,7 @@ pnpm gen:module product --fields "name:string price:decimal stock:int=0 status:e
 - `--search name --sort name,price --filter status` make the list route accept `?search=`, `?sort=&order=`, and `?status=`. Without them the list is paginated, newest first.
 - `--migrate` applies the migration (the database must be running: `pnpm db:up`). Without it, run `pnpm db:migrate`.
 - `--dry-run` lists the files. `--public` creates a resource without an owner. `--plural people` for irregular names.
+- An `int` field is 32-bit, in the column and in the API (`z.int32()`): a larger number gets a 400.
 - `pnpm routes` shows what was registered, and whether each route answers 401 without credentials.
 
 ## Add fields
@@ -49,7 +50,7 @@ Tighten the Zod schema in `schema.ts`. The route, the OpenAPI document, and the 
 ```ts
 export const CreateProductBodySchema = z.object({
   name: z.string().trim().min(3).max(80),
-  stock: z.number().int().min(0).default(0),
+  stock: z.int32().min(0).default(0),
 });
 ```
 

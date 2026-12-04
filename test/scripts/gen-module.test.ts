@@ -237,6 +237,30 @@ describe("generateModule", () => {
   });
 });
 
+describe("int fields", () => {
+  const names = parseModuleName("product");
+  const schema = (fields: string, filter?: string) => {
+    const parsed = parseFields(fields);
+    const list = parseListOptions(parsed, { filter });
+    return planModule(names, parsed, "drizzle", true, list).find((file) => file.path.endsWith("schema.ts"))
+      ?.content;
+  };
+
+  // A Postgres integer holds 32 bits: 3e9 passed z.number().int() and failed in the database with a 500
+  it("accept only what the integer column can hold", () => {
+    expect(schema("stock:int")).toContain("stock: z.int32(),");
+    expect(schema("stock:int")).not.toContain("z.number().int()");
+    expect(schema("stock:int", "stock")).toContain(
+      "stock: z.coerce.number<string>().int().min(-2147483648).max(2147483647).optional(),",
+    );
+  });
+
+  it("refuse a default the column cannot hold", () => {
+    expect(() => parseFields("stock:int=3000000000")).toThrow(/whole number from -2147483648 to 2147483647/);
+    expect(parseFields("stock:int=2147483647")[0]?.default).toBe("2147483647");
+  });
+});
+
 describe("planModule ownership", () => {
   const names = parseModuleName("note");
   const fields = parseFields("title:string");
