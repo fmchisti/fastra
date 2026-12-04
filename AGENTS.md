@@ -122,7 +122,7 @@ pnpm verify
 - `--plural people` for irregular names, `--dry-run` to preview. It refuses to overwrite files.
 - It refuses a name the generated code cannot carry and says why: `page`, `row` (the code already uses that name), `date`, `map`, `error` (a JavaScript built-in). Pick a more specific one (`landing-page`, `error-report`).
 - In a terminal, `pnpm gen:module` and `pnpm gen:field <module>` without `--fields` ask for everything and print the equivalent command. Agents and scripts pass the flags.
-- **Remove a module** with `pnpm gen:remove product` (`--dry-run` to preview, `--yes` to skip the question): deletes its files and registrations and creates a migration that drops the table. Other code that uses the module then fails `pnpm verify`.
+- **Remove a module** with `pnpm gen:remove product` (`--dry-run` to preview, `--yes` to skip the question): deletes its folder (files you added to it too; they are listed first), tests, fake, and registrations, and creates a migration that drops the table. Other code that uses the module then fails `pnpm verify`.
 - **Add fields later** with `pnpm gen:field product --fields "sku:string? weight:float"`: it updates the schema (response, POST, PATCH), table, repository mapper, and test fake, and creates the migration. It writes nothing unless every file still has its insertion point; otherwise it lists the manual steps. Give a required field a default (`weight:float=0`), or the migration fails on a table that has rows.
 - Then customize: add validation to the schema, rules to the service, and extra query methods to the repository interface (plus fake and implementation).
 

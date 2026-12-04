@@ -32,7 +32,7 @@ pnpm gen:remove product --dry-run
 pnpm gen:remove product
 ```
 
-Deletes the module, its tests and fake, its lines in `src/app.ts`, `src/container.ts`, `src/config/swagger.ts`, and `test/helpers.ts`, and creates a migration that **drops the table**. Useful for trying things out: generate, look, remove. If the module was already migrated somewhere you care about, read the migration before applying it.
+Deletes the module's folder (files you added to it too: `--dry-run` and the question before deleting list them), its tests and fake, its lines in `src/app.ts`, `src/container.ts`, `src/config/swagger.ts`, and `test/helpers.ts`, and creates a migration that **drops the table**. Useful for trying things out: generate, look, remove. If the module was already migrated somewhere you care about, read the migration before applying it.
 
 ## Change or remove a field
 
