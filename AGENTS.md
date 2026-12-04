@@ -111,10 +111,10 @@ pnpm verify
 
 - Field syntax: `name:type[?][!index][=default]`. Types: `string` (≤255), `text`, `int`, `float`, `decimal` (money: `numeric(12,2)`, a string like `"19.99"` in JSON and code), `boolean`, `datetime`, `uuid`, `enum(a,b)` (a Postgres enum). `?` = nullable, `!index` = index the column, `=value` = column default, also used when POST omits the field (required fields only). `id`, `createdAt`, `updatedAt` are added. Quote the list: shells expand `?`, `!`, and parentheses.
 <!-- @setup-if auth!=none -->
-- Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write.
+- Records get a `userId`, are scoped to their owner, and routes require sign-in. Use `--public` for data everyone can read and write: its POST, PATCH, and DELETE routes then each get a smaller rate limit than the global one.
 <!-- @setup-endif -->
 <!-- @setup-if auth=none -->
-- This project has no auth, so generated resources are public (no `userId`). Add auth to the routes before exposing write access publicly.
+- This project has no auth, so generated resources are public (no `userId`), and their POST, PATCH, and DELETE routes each get a smaller rate limit than the global one. Add auth to the routes before exposing write access publicly.
 <!-- @setup-endif -->
 - List route: pagination only by default. `--search name,description` adds `?search=` (case-insensitive, text fields), `--sort name,price` adds `?sort=&order=` (required fields; default stays `createdAt desc`), `--filter status,active` adds exact-match parameters (string, int, boolean, uuid, enum). The ORM repository and the in-memory fake implement the same rules, and `describeListContract` runs the same cases against both.
 - `--migrate` applies the migration (needs the database: `pnpm db:up`); without it run `pnpm db:migrate`. `pnpm routes` lists the registered routes.

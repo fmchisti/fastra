@@ -239,6 +239,7 @@ describe("planModule ownership", () => {
     const files = planModule(names, fields, "drizzle", true);
 
     expect(content(files, "routes.ts")).toContain('addHook("onRequest", authenticate)');
+    expect(content(files, "routes.ts")).not.toContain("writeLimit");
     expect(content(files, "repository/types.ts")).toContain("CrudRepository<");
     expect(content(files, "schema/notes.ts")).toContain('userId: text("user_id")');
     expect(content(files, "test/notes.test.ts")).toContain("hides other users' records");
@@ -250,6 +251,9 @@ describe("planModule ownership", () => {
 
     expect(all).not.toMatch(/userId|getAuthUser|bearer\(/);
     expect(content(files, "routes.ts")).not.toContain('from "../../auth/middleware.ts"');
+    // Anyone can call POST, PATCH, and DELETE, so each gets a limit of its own
+    expect(content(files, "routes.ts").match(/config: writeLimit,/g)).toHaveLength(3);
+    expect(content(files, "test/notes.test.ts")).toContain("limits writes more tightly than reads");
     expect(content(files, "repository/types.ts")).toContain("PublicCrudRepository<");
     expect(content(files, `repositories/notes.${orm}.test.ts`)).toContain(
       "describePublicCrudRepositoryContract",
