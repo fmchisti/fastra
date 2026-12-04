@@ -310,9 +310,10 @@ describe("generateModule", () => {
   });
 
   it("plans the full module in a dry run without writing", async () => {
+    // A name no project has a module for: this test also runs in generated projects
     const files = await generateModule({
       root: process.cwd(),
-      name: "widget",
+      name: "dry-run-probe",
       fields: "name:string",
       dryRun: true,
     });
@@ -320,10 +321,10 @@ describe("generateModule", () => {
 
     expect(files).toEqual(
       expect.arrayContaining([
-        "src/modules/widgets/routes.ts",
-        `src/modules/widgets/repository/${orm}.ts`,
-        "test/widgets.test.ts",
-        `test/repositories/widgets.${orm}.test.ts`,
+        "src/modules/dry-run-probes/routes.ts",
+        `src/modules/dry-run-probes/repository/${orm}.ts`,
+        "test/dry-run-probes.test.ts",
+        `test/repositories/dry-run-probes.${orm}.test.ts`,
       ]),
     );
   });
