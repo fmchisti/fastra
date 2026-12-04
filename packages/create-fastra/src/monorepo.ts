@@ -160,6 +160,17 @@ export const settleAllowBuilds = (yaml: string, added: string[], needed: Record<
   return addAllowBuilds(trimmed, kept)?.yaml ?? trimmed;
 };
 
+/**
+ * For a run that stops before `settleAllowBuilds`: the entries it `added` for the first install are
+ * still in the root file, and running install again needs them. Says so, instead of leaving approvals
+ * for the whole template behind without a word.
+ */
+export const leftoverBuildsNote = (added: string[]): string =>
+  added.length === 0
+    ? ""
+    : `\n${WORKSPACE_FILE} now approves the install scripts of the whole template (allowBuilds). ` +
+      `When setup has finished, remove the entries your project does not use. Added: ${added.join(", ")}`;
+
 /** Removes `names` from `allowBuilds` (and the key itself if it ends up empty). */
 export const removeAllowBuilds = (yaml: string, names: string[]): string => {
   const newline = yaml.includes("\r\n") ? "\r\n" : "\n";

@@ -7,6 +7,7 @@ import {
   findWorkspaceRoot,
   isVersionBelow,
   isWorkspacePackage,
+  leftoverBuildsNote,
   removeAllowBuilds,
   settleAllowBuilds,
   suggestPackageDir,
@@ -130,6 +131,19 @@ describe("settleAllowBuilds", () => {
     const yaml = "allowBuilds:\n  prisma: true\n";
 
     expect(settleAllowBuilds(yaml, [], { prisma: false })).toBe(yaml);
+  });
+});
+
+describe("leftoverBuildsNote", () => {
+  it("names the approvals a stopped run left in the root file", () => {
+    const note = leftoverBuildsNote(["@prisma/engines", "prisma"]);
+
+    expect(note).toContain("pnpm-workspace.yaml");
+    expect(note).toContain("Added: @prisma/engines, prisma");
+  });
+
+  it("says nothing when the run added none", () => {
+    expect(leftoverBuildsNote([])).toBe("");
   });
 });
 
