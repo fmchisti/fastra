@@ -6,6 +6,12 @@ Use **Report a vulnerability** on the repository's [Security tab](https://github
 when that button is shown. Otherwise open an issue that only says you have a security report, without
 the details, and a maintainer will arrange a private channel.
 
+## Security fixes
+
+A project created from Fastra is a copy and does not receive fixes automatically.
+[CHANGELOG.md](./CHANGELOG.md) lists them per version, security fixes first, with what to change by hand
+in an existing project. `fastra.version` in a project's `package.json` is the version it was created from.
+
 ## Advisory 2026-11: malicious build script on `main` (11–12 November 2026)
 
 ### Summary

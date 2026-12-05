@@ -46,6 +46,9 @@ Auth, database (ORM), storage, and Redis sit behind interfaces, and each can be 
 - [ ] New env vars are validated (`loadEnv`) and listed in `.env.example`
 - [ ] No `any`, `!`, silencing `as` casts, `console.log`, or commented-out code
 - [ ] Docs updated if behaviour or conventions changed
+<!-- @setup-template-only -->
+- [ ] In the template: an entry under "Unreleased" in `CHANGELOG.md` when the change reaches generated projects, saying what to do by hand in one that already exists (see [docs/template.md](./docs/template.md))
+<!-- @setup-endif -->
 
 ## Layout
 
@@ -266,7 +269,7 @@ It creates every file below with one example call, registers them at the `// @ge
 
 ## More
 
-- [README.md](./README.md): setup, scripts, production, deployment
+- [README.md](./README.md): setup, scripts, production, deployment, updating from Fastra
 <!-- @setup-if orm!=none -->
 - [docs/modules.md](./docs/modules.md): recipes: add fields, validation, business rules, custom queries, relations
 <!-- @setup-endif -->

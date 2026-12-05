@@ -294,7 +294,21 @@ export const pathsToRemove = (
   return [...new Set([...fromOptions, ...fromConditions])].sort();
 };
 
+/**
+ * Which Fastra a generated project came from: the `fastra` field of its package.json. A project
+ * does not receive the template's later changes, so its owner looks them up in CHANGELOG.md from
+ * this version on.
+ */
+export interface TemplateStamp {
+  /** `version` of the template's package.json when the project was created */
+  version?: string;
+  /** Commit of the template. Only `pnpm create fastra` knows it, and writes it before setup runs. */
+  commit?: string;
+}
+
 interface PackageJson {
+  version?: string;
+  fastra?: TemplateStamp;
   scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
@@ -352,9 +366,13 @@ export const updatePackageJson = (
   const identity = options.projectName
     ? { ...rest, name: options.projectName, version: "0.1.0", description: "" }
     : pkg;
+  // Until the first pass, `version` is Fastra's. That pass replaces it with the project's, so a
+  // later pass (the one that removes the setup tool) must keep the stamp it finds.
+  const stamp: TemplateStamp = { ...(pkg.version !== undefined && { version: pkg.version }), ...pkg.fastra };
 
   return {
     ...identity,
+    ...(Object.keys(stamp).length > 0 && { fastra: stamp }),
     scripts: Object.fromEntries(Object.entries(scripts).sort(([a], [b]) => a.localeCompare(b))),
     dependencies: filterDeps(
       "dependencies",
