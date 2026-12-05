@@ -19,7 +19,7 @@ describe("GET /api/health", () => {
 });
 
 // @setup-if orm=none
-describe("GET /api/health/ready", () => {
+describe("GET /api/health/ready without a database", () => {
   const app = useTestApp();
 
   it("returns 200 when every dependency responds", async () => {

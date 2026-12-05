@@ -44,6 +44,7 @@ The flow is in `setup/steps.ts` (`runSetup`); `setup/cli.ts` only asks the quest
 - **Every combination must compile in the template**, where all blocks are kept. Never put two variants that conflict (the same property or variable declared twice) in separate blocks; nest blocks instead.
 - **Imports must use the trailing forms.** Biome's organize-imports moves standalone comment lines with the import below them, which breaks block directives around imports.
 - In Markdown tables, avoid block directives between rows (they break table rendering in the template); use lists instead.
+- Biome does not format Markdown or YAML (`markdown.formatter` and `yaml.formatter` are off in `biome.json`). Its formatter changes the blank lines next to directives and takes the text below a code block out of its list item, and `pnpm check` in a project would then also fail on the project's own documents.
 - `@gen:` markers are not setup directives. They stay in generated projects with a database for `pnpm gen:module` (wrapped in `@setup-if orm!=none`).
 - When a feature is `none`, code can become unused (an empty interface, an unused parameter). Add the Biome suppression as `// @setup-emit // biome-ignore …` inside a block for exactly that combination (see `src/container.ts`): it stays inert in the template, where a real suppression would be reported as unused, and becomes active in the generated project.
 
