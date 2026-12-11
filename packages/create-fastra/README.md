@@ -46,6 +46,8 @@ Requires Node.js 22.12+ and pnpm (`corepack enable`).
 
 Each version of this package creates projects from one fixed commit of [fmchisti/fastra](https://github.com/fmchisti/fastra): the commit it was published from. `pnpm create fastra --help` shows it. Pass `--template gh:fmchisti/fastra#main` to use the latest instead.
 
+The new project records where it came from in the `fastra` field of its `package.json`: Fastra's `version`, and the `commit` (left out with `--template`, unless it names a full commit of Fastra). A project does not receive Fastra's later changes. Fastra's [CHANGELOG](https://github.com/fmchisti/fastra/blob/main/CHANGELOG.md) lists them per version, security fixes first, with what to change by hand.
+
 ## License
 
 MIT © Fahim Mahmud Chisti

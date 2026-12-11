@@ -12,7 +12,7 @@ This file is for changes to Fastra, the template itself. `pnpm setup:project` de
    - A path listed by several features is kept only if every feature keeps it (e.g. `src/auth/providers/better-auth/database/prisma.ts` needs Better Auth and Prisma).
    - `CONDITIONAL` covers combinations, e.g. the `todos` example with `keepWhen: "auth!=none&orm!=none"`, and removes their scripts and dependencies too.
 3. **Resolves directives** in `.ts`, `.mts`, `.prisma`, `.md`, `.mdc`, `.yml`, and `Dockerfile` files, and removes the directive comments.
-4. **Rewrites `package.json`** (with a project name, also drops Fastra's `repository`, `keywords`, `author`, and `license`; the `LICENSE` file is removed with the setup tool): removes dependencies and scripts owned only by unselected options, and sets the selected options' scripts. The setup tool stays for now (step 7).
+4. **Rewrites `package.json`** (with a project name, also drops Fastra's `repository`, `keywords`, `author`, and `license`; the `LICENSE` file is removed with the setup tool): removes dependencies and scripts owned only by unselected options, and sets the selected options' scripts. Before the project gets its own `version`, Fastra's goes into `fastra.version` (see [Versions and the changelog](#versions-and-the-changelog)). The setup tool stays for now (step 7).
 5. **Generates `.env.example`** from `CORE_ENV` plus the selected options' `env`.
 6. Runs `pnpm install`. The lockfile was made with every provider installed, and pnpm keeps a dependency resolved against removed packages while it stays locked (`drizzle-orm` against `@prisma/client`, an optional peer), which would leave Prisma and its engines in a Drizzle project and its Docker image. So setup first drops such dependencies (`dependenciesWithStalePeers`) from the lockfile with one `--lockfile-only` run; every other locked version is kept. The install also deletes the unselected providers from `node_modules` instead of leaving them for pnpm's one-week cache. Then it regenerates the initial migration for the selected schema and creates the public `notes` example when there is a database but no auth.
 7. **Removes the setup tool**: the paths in `SETUP_PATHS`, its scripts and dev dependencies, and every `@setup-template-only` block. A second, short `pnpm install` takes its dependencies out of the lockfile. `--keep-setup` skips this step; a later run without it does it.
@@ -51,6 +51,29 @@ The flow is in `setup/steps.ts` (`runSetup`); `setup/cli.ts` only asks the quest
 ## Template state
 
 The template compiles and runs with every option present at once: `@setup-select` lines point at a default (Better Auth, Drizzle, local storage), and every `@setup-if` block is kept. All provider code is type-checked and tested in the template.
+
+## Versions and the changelog
+
+A generated project is a copy: it never receives a later fix. Its owner can only apply one by hand, and only after finding out that it exists. Two things make that possible.
+
+**The stamp.** `version` in the template's `package.json` is Fastra's version. Setup copies it to `fastra.version` in the project's `package.json` (`updatePackageJson` in `setup/engine.ts`) and then sets the project's own `version` to `0.1.0`.
+
+- The first pass writes the stamp. Later passes (a second run after a failed step, the pass that removes the setup tool) read a `package.json` whose `version` is already the project's, so they keep the `fastra` field they find. Tests in `test/setup/engine.test.ts` and `test/setup/steps.test.ts` cover both orders.
+- `pnpm create fastra` also knows the commit when the source names one in full, as a published build's pinned source does. It writes `fastra.commit` into the downloaded `package.json` before setup runs (`recordTemplateCommit` in `packages/create-fastra/src/cli.ts`), and setup keeps it. A copy made with giget or "Use this template" has no history, so the version must be enough there.
+- The template's own `package.json` must not have a `fastra` field: it would be copied into every project as it is.
+
+**`CHANGELOG.md`.** Written for owners of existing projects: per version, what changed, which projects it applies to, what to do by hand, and a link to the commit. Security fixes come first. It stays in the template (`SETUP_PATHS`); the generated README links to the copy on GitHub, because a copy in the project would stop at the day the project was created.
+
+- A pull request that changes what a generated project contains or does adds its entry under "Unreleased". Changes to the setup tool, `create-fastra`, or CI of the template go under "New projects only", or are left out when a new project is no different for them.
+- Do not bump `version` in such a pull request. A copy of `main` between two releases then carries the earlier version and may already contain part of the next one, which costs its owner a second look. The other way round, it would claim fixes it does not have.
+
+**Version numbers.** Patch: fixes only. Minor: anything else an owner applies change by change (a new env variable, a changed default, a new option). Major: the structure changed so much that creating a fresh project and moving the code over is the practical way.
+
+### Releasing a version
+
+1. In one pull request: bump `version` in `package.json`, rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)`, add an empty "Unreleased" above it, and bump `version` in `packages/create-fastra/package.json`. A test in `test/setup/engine.test.ts` fails while `CHANGELOG.md` has no heading for the version in `package.json`.
+2. Merge it, then publish `create-fastra` from that commit (see [Publishing](#publishing)): only then do new projects get the version.
+3. Tag the commit: `git tag v<version> && git push origin v<version>`.
 
 ## Adding an option (e.g. Clerk auth, GCS storage, a Kysely ORM)
 
@@ -94,7 +117,7 @@ pnpm only runs dependency install scripts listed in `allowBuilds` in `pnpm-works
 
 ## `create-fastra` package
 
-`packages/create-fastra/` is the `pnpm create fastra` CLI. It downloads the template with giget (skipping `packages/`, `node_modules`, `.env`, …), then asks the project name and every choice **before installing anything**, using `setup/choices.json` (the questions and `requires` rules from `setup/features.ts` as plain JSON). After the user confirms it runs `pnpm install` and `pnpm setup:project --name … --auth … --yes` (forwarding any other options), then creates a git repository with an initial commit. Cancelling removes the downloaded files. Setup removes `packages/` from generated projects.
+`packages/create-fastra/` is the `pnpm create fastra` CLI. It downloads the template with giget (skipping `packages/`, `node_modules`, `.env`, …), then asks the project name and every choice **before installing anything**, using `setup/choices.json` (the questions and `requires` rules from `setup/features.ts` as plain JSON). When the source names a full commit of Fastra, as a published build's does, it writes that commit to `fastra.commit` in the downloaded `package.json` (see [Versions and the changelog](#versions-and-the-changelog)). After the user confirms it runs `pnpm install` and `pnpm setup:project --name … --auth … --yes` (forwarding any other options), then creates a git repository with an initial commit. Cancelling removes the downloaded files. Setup removes `packages/` from generated projects.
 
 After changing `setup/features.ts`, run `pnpm setup:choices` to rewrite `setup/choices.json`; `test/setup/choices.test.ts` fails if it is stale or if the CLI's option filtering disagrees with the setup engine. Templates without `choices.json` fall back to letting setup ask after install.
 
@@ -125,7 +148,8 @@ To release (npm asks for the authenticator code):
 
 ```bash
 git checkout main && git pull
-# bump "version" in packages/create-fastra/package.json through a pull request first
+# first, through a pull request: bump "version" in packages/create-fastra/package.json, and
+# release the template version when the template changed (see "Releasing a version" above)
 npm login
 (cd packages/create-fastra && npm publish --access public)
 ```
@@ -139,4 +163,5 @@ Check the result with `npx create-fastra@latest --help`: the `--template` line s
 - [ ] New env vars in `CORE_ENV` or the option's `env`
 - [ ] New dependencies with install scripts in `allowBuilds` (manifest and `pnpm-workspace.yaml`)
 - [ ] Docs use directives so generated projects only describe what they contain
+- [ ] An entry under "Unreleased" in `CHANGELOG.md` when the change reaches generated projects
 - [ ] `AGENTS.md` updated if conventions changed
