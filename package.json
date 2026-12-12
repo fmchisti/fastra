@@ -85,7 +85,7 @@
     "@electric-sql/pglite-socket": "^0.3.2",
     "@smithy/util-stream": "^4.8.2",
     "@types/ioredis-mock": "^8.2.8",
-    "@types/node": "^22.20.2",
+    "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.1",
     "aws-sdk-client-mock": "^4.1.0",
