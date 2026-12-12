@@ -46,10 +46,10 @@ importers:
         version: 2.120.0(@opentelemetry/api@1.10.0)
       better-auth:
         specifier: ^1.7.29
-        version: 1.7.29(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.2)
+        version: 1.7.29(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.2)
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -85,11 +85,11 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       '@electric-sql/pglite':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: ^0.6.3
+        version: 0.6.3
       '@electric-sql/pglite-socket':
-        specifier: ^0.3.2
-        version: 0.3.2(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite@0.6.2)
+        specifier: ^0.3.3
+        version: 0.3.3(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)
       '@smithy/util-stream':
         specifier: ^4.8.2
         version: 4.8.2
@@ -435,18 +435,18 @@ packages:
     peerDependencies:
       '@electric-sql/pglite': 0.4.3
 
-  '@electric-sql/pglite-socket@0.3.2':
-    resolution: {integrity: sha512-zVK2SeC3VptWWhn0FRN9gZLpOW87G+w//VVfDjLsugWz8JTrDmhCcIVzDZQKA7pRJNjT4SxszMJmhYjV5ToCNA==}
+  '@electric-sql/pglite-socket@0.3.3':
+    resolution: {integrity: sha512-Y/XSoVr0OWWk/Pz/P6TuAa3uiMgklc6ltNT4v9Qqdku6m9ZdadW0fd1MlIltMFDGnazX/YVMnpqhVNAVfeJ6/Q==}
     hasBin: true
     peerDependencies:
-      '@electric-sql/pglite': 0.6.2
-      '@electric-sql/pglite-age': 0.1.2
-      '@electric-sql/pglite-pg_hashids': 0.1.2
-      '@electric-sql/pglite-pg_ivm': 0.1.2
-      '@electric-sql/pglite-pg_textsearch': 0.1.2
-      '@electric-sql/pglite-pg_uuidv7': 0.1.2
-      '@electric-sql/pglite-pgtap': 0.1.2
-      '@electric-sql/pglite-pgvector': 0.1.2
+      '@electric-sql/pglite': 0.6.3
+      '@electric-sql/pglite-age': 0.1.3
+      '@electric-sql/pglite-pg_hashids': 0.1.3
+      '@electric-sql/pglite-pg_ivm': 0.1.3
+      '@electric-sql/pglite-pg_textsearch': 0.1.3
+      '@electric-sql/pglite-pg_uuidv7': 0.1.3
+      '@electric-sql/pglite-pgtap': 0.1.3
+      '@electric-sql/pglite-pgvector': 0.1.3
 
   '@electric-sql/pglite-tools@0.3.3':
     resolution: {integrity: sha512-AlzLJTRJ8+UFgK8CmxIpyIpJ0+YaFw02IiOSdYrqxwPXdSyeIShz8aa9Tq+tYFXdPwcaMp/Fc80mQZ1dkOQ/wg==}
@@ -456,8 +456,8 @@ packages:
   '@electric-sql/pglite@0.4.3':
     resolution: {integrity: sha512-ichuWTgtd4mOM1G4SpyGJa5trT03lWbMypDV0fUXUCXg5hiHqVAz/bZyV68NqmkLB7WcYmj1RMJVSp8HV/v/ZQ==}
 
-  '@electric-sql/pglite@0.6.2':
-    resolution: {integrity: sha512-YsK+TkngVxQ203VMfHSJYiIYMkHsLVVSRvzxead0DC9EiMePMNUZ701kloy1iPdsUtLXo+UPorguqfC5UKTn2Q==}
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@esbuild-kit/core-utils@3.3.2':
     resolution: {integrity: sha512-sPRAnw9CdSsRmEtnsl2WXWdyquogVpB3yZ3dgwJfe8zrOzTsV7cJvmwrKVa+0ma5BoiGJ+BoqkMvawbayKUsqQ==}
@@ -1353,8 +1353,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.1':
-    resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+  '@rolldown/pluginutils@1.1.2':
+    resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
   '@sinonjs/commons@3.0.1':
     resolution: {integrity: sha512-K3mCHKQ9sVh8o1C9cxkwxaOmXoAMlDxC1mYyHrjqOWEcBjYr76t96zL2zlj5dUGZ3HSw240X1qgH3Mjf1yJWpQ==}
@@ -3377,12 +3377,12 @@ snapshots:
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
-  '@better-auth/drizzle-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))':
+  '@better-auth/drizzle-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
     optionalDependencies:
-      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
+      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
 
   '@better-auth/kysely-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(kysely@0.29.9)':
     dependencies:
@@ -3479,48 +3479,48 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
 
   '@electric-sql/pglite-socket@0.1.3(@electric-sql/pglite@0.4.3)':
     dependencies:
       '@electric-sql/pglite': 0.4.3
 
-  '@electric-sql/pglite-socket@0.3.2(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite@0.6.2)':
+  '@electric-sql/pglite-socket@0.3.3(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)':
     dependencies:
-      '@electric-sql/pglite': 0.6.2
-      '@electric-sql/pglite-age': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pg_hashids': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pg_ivm': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pg_textsearch': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pg_uuidv7': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pgtap': 0.1.2(@electric-sql/pglite@0.6.2)
-      '@electric-sql/pglite-pgvector': 0.1.2(@electric-sql/pglite@0.6.2)
+      '@electric-sql/pglite': 0.6.3
+      '@electric-sql/pglite-age': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pg_hashids': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pg_ivm': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pg_textsearch': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pg_uuidv7': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pgtap': 0.1.2(@electric-sql/pglite@0.6.3)
+      '@electric-sql/pglite-pgvector': 0.1.2(@electric-sql/pglite@0.6.3)
 
   '@electric-sql/pglite-tools@0.3.3(@electric-sql/pglite@0.4.3)':
     dependencies:
@@ -3528,7 +3528,7 @@ snapshots:
 
   '@electric-sql/pglite@0.4.3': {}
 
-  '@electric-sql/pglite@0.6.2': {}
+  '@electric-sql/pglite@0.6.3': {}
 
   '@esbuild-kit/core-utils@3.3.2':
     dependencies:
@@ -4239,7 +4239,7 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.3.4':
     optional: true
 
-  '@rolldown/pluginutils@1.1.1': {}
+  '@rolldown/pluginutils@1.1.2': {}
 
   '@sinonjs/commons@3.0.1':
     dependencies:
@@ -4580,10 +4580,10 @@ snapshots:
 
   base64-js@1.5.1: {}
 
-  better-auth@1.7.29(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.2):
+  better-auth@1.7.29(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.1.2):
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5)
-      '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))
+      '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)))
       '@better-auth/kysely-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(kysely@0.29.9)
       '@better-auth/memory-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)
       '@better-auth/mongo-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)
@@ -4602,7 +4602,7 @@ snapshots:
     optionalDependencies:
       '@prisma/client': 7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3)
       drizzle-kit: 0.31.11
-      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
+      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))
       mysql2: 3.24.4(@types/node@22.20.2)
       pg: 8.23.1
       prisma: 7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
@@ -4785,9 +4785,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.2)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.23.1)(kysely@0.29.9)(mysql2@3.24.4(@types/node@22.20.2))(pg@8.23.1)(postgres@3.4.8)(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)):
     optionalDependencies:
-      '@electric-sql/pglite': 0.6.2
+      '@electric-sql/pglite': 0.6.3
       '@opentelemetry/api': 1.10.0
       '@prisma/client': 7.10.1(prisma@7.10.1(@types/node@22.20.2)(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3))(typescript@5.9.3)
       '@types/pg': 8.23.1
@@ -5724,7 +5724,7 @@ snapshots:
   rolldown@1.3.4:
     dependencies:
       '@oxc-project/types': 0.160.0
-      '@rolldown/pluginutils': 1.1.1
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.3.4
       '@rolldown/binding-android-arm64': 1.3.4
