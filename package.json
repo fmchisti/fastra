@@ -1,6 +1,6 @@
 {
   "name": "fastra",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Fastra: type-safe Fastify + TypeScript API starter. Pick auth (Better Auth, Supabase, Firebase, Logto), ORM (Drizzle, Prisma), storage (S3, local), and Redis; setup deletes the rest.",
   "main": "dist/index.js",
   "scripts": {

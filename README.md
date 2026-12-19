@@ -122,7 +122,7 @@ Run setup in the new project, never in the Fastra repository itself: it deletes 
 
 Each `create-fastra` version creates projects from one fixed commit of this repository, not from the latest `main`, so it is the way to prefer: a bad push to `main` cannot reach it ([SECURITY.md](./SECURITY.md) describes one). Use `pnpm create fastra@latest` to get the newest template.
 
-Projects do not receive later Fastra changes automatically. To pick up a fix, create a fresh project with the same options and port the changed files.
+Projects do not receive later Fastra changes automatically. [CHANGELOG.md](./CHANGELOG.md) lists what to change by hand in an existing project: see [Updating from Fastra](#updating-from-fastra).
 
 <!-- @setup-endif -->
 ## Getting started
@@ -336,6 +336,14 @@ Multi-stage image on `node:22-alpine` (pinned to a digest, which Dependabot upda
 - **Supabase**: Project Settings → Database → connection string (session pooler for long-running servers)
 - **Neon / RDS / other**: paste the connection string (add `?sslmode=require` if needed)
 <!-- @setup-endif -->
+
+## Updating from Fastra
+
+A project created from [Fastra](https://github.com/fmchisti/fastra) is a copy of the template. It does not receive Fastra's later changes, security fixes included: they are applied by hand.
+
+- **Which Fastra a project came from:** the `fastra` field in `package.json`, written when the project was created. `version` is Fastra's version at that time, and `commit` is there too for a project created with `pnpm create fastra`. A project without the field is older than Fastra 1.1.0.
+- **What changed since:** Fastra's [CHANGELOG](https://github.com/fmchisti/fastra/blob/main/CHANGELOG.md) lists, for each version, what changed and what to do in an existing project, security fixes first.
+- **Applying a version:** follow its entry. Each change links the commit that shows the exact lines. When the field has a `commit`, `https://github.com/fmchisti/fastra/compare/<commit>...main` shows everything that changed since the project was created. Then set `fastra.version` to the version you applied and delete `fastra.commit`.
 
 <!-- @setup-template-only -->
 ## License

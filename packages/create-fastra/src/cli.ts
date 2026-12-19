@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, readdir } from "node:fs/promises";
+import { cp, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { downloadTemplate } from "giget";
 import { TEMPLATE_COMMIT } from "./template-ref.ts";
@@ -12,6 +12,16 @@ export const templateSource = (commit: string | null): string =>
   commit ? `${TEMPLATE_REPOSITORY}#${commit}` : TEMPLATE_REPOSITORY;
 
 export const DEFAULT_TEMPLATE = templateSource(TEMPLATE_COMMIT);
+
+/**
+ * The commit of Fastra that `source` names in full: a published build's own, or one passed the
+ * same way with `--template`. Unknown (`undefined`) for a branch, a tag, a short commit, a fork,
+ * and a local folder: what was downloaded then is not one commit that can be looked up in Fastra.
+ */
+export const templateCommit = (source: string): string | undefined => {
+  const prefix = `${TEMPLATE_REPOSITORY}#`;
+  return source.startsWith(prefix) ? /^[0-9a-f]{40}$/.exec(source.slice(prefix.length))?.[0] : undefined;
+};
 
 export const HELP = `
 Create a new API from Fastra (https://github.com/fmchisti/fastra).
@@ -147,6 +157,27 @@ export const fetchTemplate = async (source: string, target: string, cwd: string)
     ignore: (file) => shouldSkip(file),
     silent: true,
   });
+};
+
+export const readJson = async (file: string): Promise<Record<string, unknown>> => {
+  const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`${file} is not a JSON object`);
+  }
+  return { ...parsed };
+};
+
+export const writeJson = (file: string, value: unknown) =>
+  writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
+
+/**
+ * Writes the commit the template was downloaded at to `fastra.commit` in its package.json. Setup
+ * keeps the field and adds the template's version, so the project's owner can later find what
+ * changed in Fastra since (CHANGELOG.md). Done before setup, which no longer knows the commit.
+ */
+export const recordTemplateCommit = async (target: string, commit: string): Promise<void> => {
+  const pkgPath = path.join(target, "package.json");
+  await writeJson(pkgPath, { ...(await readJson(pkgPath)), fastra: { commit } });
 };
 
 export const commandExists = (command: string): boolean => {

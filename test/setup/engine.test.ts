@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -290,6 +290,11 @@ describe("applySelection", () => {
 
     await applySelection(root, chosen, { removeSetup: true, projectName: "shop-api" });
     expect(await filesOf(root)).toEqual(await filesOf(atOnce));
+    // The second pass reads a package.json whose version is already the project's
+    expect(JSON.parse((await filesOf(root))["package.json"] ?? "")).toMatchObject({
+      version: "0.1.0",
+      fastra: { version: "1.0.0" },
+    });
   });
 
   it("plans without touching the folder", async () => {
@@ -449,6 +454,34 @@ describe("updatePackageJson", () => {
   });
 });
 
+describe("template stamp", () => {
+  const template = { name: "fastra", version: "1.4.0", scripts: {}, dependencies: {}, devDependencies: {} };
+  const apply = (pkg: Parameters<typeof updatePackageJson>[0], removeSetup: boolean) =>
+    updatePackageJson(pkg, { auth: "a", orm: "x" }, { removeSetup, projectName: "shop-api" }, manifest, []);
+
+  it("records Fastra's version, which the project's own version replaces", () => {
+    expect(apply(template, true)).toMatchObject({ version: "0.1.0", fastra: { version: "1.4.0" } });
+  });
+
+  it("keeps the stamp on a later pass, when the version is the project's", () => {
+    const kept = apply(template, false);
+
+    expect(apply(kept, true).fastra).toEqual({ version: "1.4.0" });
+  });
+
+  it("keeps the commit create-fastra recorded before setup ran", () => {
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+
+    expect(apply({ ...template, fastra: { commit } }, true).fastra).toEqual({ version: "1.4.0", commit });
+  });
+
+  it("stamps a project that keeps the template's name too", () => {
+    const result = updatePackageJson(template, { auth: "a", orm: "x" }, { removeSetup: true }, manifest, []);
+
+    expect(result).toMatchObject({ name: "fastra", version: "1.4.0", fastra: { version: "1.4.0" } });
+  });
+});
+
 describe("project name", () => {
   it("derives a valid package name from a folder name", () => {
     expect(toProjectName("My Shop API")).toBe("my-shop-api");
@@ -543,6 +576,16 @@ describe("real features manifest", () => {
       const plan = await planSelection(process.cwd(), selection as Selection, { removeSetup });
       expect(plan.writes.length).toBeGreaterThan(0);
     }
+  });
+
+  it("has a version to stamp projects with, and a CHANGELOG entry for it", async () => {
+    const pkg = (await import("../../package.json", { with: { type: "json" } })).default;
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+    // The stamp is for generated projects: in the template it would be copied into every one of them
+    expect(pkg).not.toHaveProperty("fastra");
+
+    const headings = (await readFile("CHANGELOG.md", "utf8")).split("\n").filter((line) => /^## /.test(line));
+    expect(headings.map((line) => line.split(" ")[1])).toContain(pkg.version);
   });
 
   it("conditional entries reference known features, dependencies, and paths", async () => {
