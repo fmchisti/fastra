@@ -249,6 +249,11 @@ export const features = {
             reason:
               "effect (ReDoS in Schema.TemplateLiteral): @prisma/config 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, to read its own config file",
           },
+          {
+            cve: "CVE-2026-139877",
+            reason:
+              "mysql2 (SQL injection when the MySQL server runs in NO_BACKSLASH_ESCAPES mode): prisma 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, and only for MySQL databases; this project uses PostgreSQL",
+          },
         ],
         env: databaseEnv,
         scripts: {

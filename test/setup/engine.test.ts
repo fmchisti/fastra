@@ -688,7 +688,7 @@ describe("allowBuilds", () => {
     const selection = { auth: "none", orm: "drizzle", storage: "none", redis: "none", deploy: "none" };
     expect(auditIgnoreFor(selection)).toEqual([]);
     const prisma = auditIgnoreFor({ ...selection, orm: "prisma" });
-    expect(prisma.map((entry) => entry.cve)).toEqual(["CVE-2026-121707"]);
+    expect(prisma.map((entry) => entry.cve)).toEqual(["CVE-2026-121707", "CVE-2026-139877"]);
 
     expect(renderWorkspaceYaml({ esbuild: false })).not.toContain("auditConfig");
     expect(renderWorkspaceYaml({ esbuild: false }, [{ cve: "CVE-2026-1", reason: "no fix yet" }])).toContain(
