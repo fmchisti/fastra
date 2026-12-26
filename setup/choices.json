@@ -126,7 +126,7 @@
         {
           "value": "railway",
           "label": "Railway",
-          "hint": "adds railway.json (migrations before deploy, readiness health check)"
+          "hint": "adds .railway/railway.ts (Dockerfile build, migrations before deploy, health check)"
         },
         {
           "value": "none",

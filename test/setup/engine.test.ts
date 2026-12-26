@@ -545,6 +545,32 @@ describe("real features manifest", () => {
     }
   });
 
+  it("runs migrations before a Railway deploy only when there is a database", async () => {
+    const railwayConfig = async (orm: Selection["orm"]) => {
+      const selection: Selection = { auth: "none", orm, storage: "none", redis: "none", deploy: "railway" };
+      const plan = await planSelection(process.cwd(), selection, { removeSetup: true });
+      return plan.writes.find((file) => file.path === ".railway/railway.ts")?.content;
+    };
+
+    expect(await railwayConfig("drizzle")).toContain('preDeployCommand: ["pnpm db:migrate:deploy"]');
+    expect(await railwayConfig("none")).not.toContain("preDeployCommand");
+    expect(await railwayConfig("none")).toContain('healthcheckPath: "/api/health"');
+  });
+
+  it("keeps Docker cache mounts out of the image Railway builds", async () => {
+    const dockerfile = async (deploy: Selection["deploy"]) => {
+      const selection: Selection = { auth: "none", orm: "none", storage: "none", redis: "none", deploy };
+      const plan = await planSelection(process.cwd(), selection, { removeSetup: true });
+      return plan.writes.find((file) => file.path === "Dockerfile")?.content ?? "";
+    };
+
+    // Railway accepts a cache mount only with an id that names the service (s/<service id>-<path>)
+    expect(await dockerfile("railway")).not.toContain("--mount=type=cache");
+    expect(await dockerfile("railway")).toContain("RUN pnpm install --frozen-lockfile --offline");
+    expect(await dockerfile("none")).toContain("--mount=type=cache,id=pnpm");
+    expect(await dockerfile("none")).not.toMatch(/^RUN pnpm fetch$/m);
+  });
+
   it("conditional entries reference known features, dependencies, and paths", async () => {
     const { CONDITIONAL } = await import("../../setup/features.ts");
     const { existsSync } = await import("node:fs");
