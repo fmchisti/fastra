@@ -20,8 +20,12 @@ import {
   fetchTemplate,
   HELP,
   parseCliArgs,
+  readJson,
+  recordTemplateCommit,
   run,
+  templateCommit,
   toSafeDirectoryName,
+  writeJson,
 } from "./cli.ts";
 import {
   addAllowBuilds,
@@ -108,16 +112,6 @@ const pnpmVersion = (cwd: string): string | null => {
     return null;
   }
 };
-
-const readJson = async (file: string): Promise<Record<string, unknown>> => {
-  const parsed: unknown = JSON.parse(await readFile(file, "utf8"));
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${file} is not a JSON object`);
-  }
-  return { ...parsed };
-};
-
-const writeJson = (file: string, value: unknown) => writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
 
 /** The workspace root owns the lockfile and pnpm settings; the project must not bring its own. */
 const prepareWorkspacePackage = async (target: string) => {
@@ -217,6 +211,9 @@ const main = async () => {
   spinner.start(`Downloading ${options.template}`);
   try {
     await fetchTemplate(options.template, target, cwd);
+    // The project keeps a record of the commit it came from, next to the version setup writes
+    const commit = templateCommit(options.template);
+    if (commit) await recordTemplateCommit(target, commit);
   } catch (error) {
     spinner.stop("Download failed");
     await abort(errorMessage(error));
