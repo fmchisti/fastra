@@ -16,9 +16,9 @@ A project copied from `main` between two versions (with giget or "Use this templ
 
 Nothing yet.
 
-## 1.1.0 (2026-12-04)
+## 1.1.0 (2026-12-26)
 
-The fixes from a security and reliability audit of the template (pull requests [#48](https://github.com/fmchisti/fastra/pull/48), [#50](https://github.com/fmchisti/fastra/pull/50), [#52](https://github.com/fmchisti/fastra/pull/52)), and the version record this file relies on.
+The fixes from a security and reliability audit of the template (pull requests [#48](https://github.com/fmchisti/fastra/pull/48), [#50](https://github.com/fmchisti/fastra/pull/50), [#52](https://github.com/fmchisti/fastra/pull/52)), and the version record this file relies on. Also what changed on `main` before the release: Railway's new configuration file ([#78](https://github.com/fmchisti/fastra/pull/78)), and what newer dependency versions need ([#57](https://github.com/fmchisti/fastra/pull/57), [#71](https://github.com/fmchisti/fastra/pull/71), [#75](https://github.com/fmchisti/fastra/pull/75)).
 
 ### Security
 
@@ -44,7 +44,8 @@ The fixes from a security and reliability audit of the template (pull requests [
 - **Vulnerable dependencies** ([c90ca8e](https://github.com/fmchisti/fastra/commit/c90ca8e)). All projects. Fastra's lockfile went from 13 advisories in production dependencies (1 critical, 6 high) to 2, and CI now fails on a new high or critical one.
   - Run `pnpm audit --prod --audit-level high` and update what it lists: `pnpm update`, and `pnpm update <name> --depth Infinity` for a dependency of a dependency.
   - Copy the `audit` job from `.github/workflows/ci.yml`.
-  - Prisma projects: one advisory (`effect`, used only by the Prisma CLI) has no fixed release. Copy the `auditConfig` block from Fastra's `pnpm-workspace.yaml`, and remove it when Prisma releases the fix.
+  - Firebase projects: `firebase-admin` brings in `websocket-driver`, which has two advisories below 0.8.3 (a server crash, memory exhaustion). `pnpm update websocket-driver --depth Infinity` ([593bea0](https://github.com/fmchisti/fastra/commit/593bea0)).
+  - Prisma projects: two advisories have no fixed release for Prisma 7, both in packages that only the Prisma CLI uses: `effect`, and `mysql2` ([4e6965b](https://github.com/fmchisti/fastra/commit/4e6965b)). The `mysql2` one was published on 21 December 2026 and fails the `audit` job since then; it concerns MySQL servers, and Fastra uses PostgreSQL. Copy the `auditConfig` block from Fastra's `pnpm-workspace.yaml`, and remove an entry when a Prisma release brings its fix.
 
 ### Fixed
 
@@ -58,6 +59,17 @@ The fixes from a security and reliability audit of the template (pull requests [
   - In `.env`, set `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` to `rustfsadmin`. Create the bucket again in the console at `http://localhost:9001/rustfs/console/`. Files in the old `minio-data` volume are not carried over.
 - **`pnpm routes` reported what a route's docs said, not what the route does** ([a18c132](https://github.com/fmchisti/fastra/commit/a18c132)). All projects. It now sends each route one request without credentials, marks a route whose docs disagree, and exits 1 then.
   - Copy `scripts/routes.ts` and `test/scripts/routes.test.ts`.
+- **Railway stops reading `railway.json`** ([cc233ad](https://github.com/fmchisti/fastra/commit/cc233ad)). Projects created with `--deploy railway`. Railway does not read the file for new services any more, and stops reading it for every service on 1 January 2027. A service then deploys without the migrations before the deploy, the health check, and the drain time. The settings are now in `.railway/railway.ts`, which the Railway CLI applies: Railway does not read that file on a deploy either.
+  - Copy `.railway/railway.ts` and `test/railway.test.ts`. In `.railway/railway.ts`, delete the `// @setup-if` and `// @setup-endif` lines; in a project without a database, also the two lines between them (`preDeployCommand` and its comment). Set the name in `service("api", …)` to the name of your service in Railway, and `service.api` in the test to match: an apply creates a service with that name when there is none.
+  - `pnpm add -D railway`, and add `"deploy:config": "railway config apply"` to the scripts in `package.json`. Add `.railway` to `.dockerignore` and `".railway/**/*"` to `include` in `tsconfig.json`. Delete `railway.json`.
+  - In the `Dockerfile`, remove `--mount=type=cache,id=pnpm,target=/pnpm/store` from the three `RUN` lines of the build stage. The file now tells Railway to build the `Dockerfile` (`railway.json` said Railpack), and Railway accepts a cache mount only with an id that names the service.
+  - Apply it: `railway login && railway link` once, then `pnpm deploy:config`, which shows what would change and asks. It changes that one service. Variables, and a database, Redis, or bucket added in the dashboard, are left alone.
+  - Two settings differ from `railway.json`. The health check is `/api/health`, not `/api/health/ready`: Railway keeps checking after the deploy and restarts a replica that fails, so a database outage would restart the API again and again. Draining is 15 seconds, above the app's 10 second shutdown timeout.
+  - Local file storage on Railway needs a volume mounted at `/app/uploads` and `RAILWAY_RUN_UID=0`. Inside a monorepo, see [Railway in the README](https://github.com/fmchisti/fastra/blob/main/README.md#railway).
+- **`pnpm check` fails on Markdown and YAML files after an update to Biome 2.6** ([39534ed](https://github.com/fmchisti/fastra/commit/39534ed)). All projects. Biome 2.6 formats both by default, so the check judges documents it never looked at before.
+  - In `biome.json`, copy the `markdown` and `yaml` blocks, which turn the two formatters off, and set the version in `$schema` to the installed one. Or leave the blocks out and let Biome format your documents with `pnpm check:fix`.
+- **Dependabot opened pull requests for major versions that cannot be taken as they are** ([45cb640](https://github.com/fmchisti/fastra/commit/45cb640)). All projects. `@types/node` 26 (the project runs Node 22), TypeScript 7 (it breaks `scripts/gen/names.ts`), and the Node 25 base image (it has no corepack, so the image does not build).
+  - Copy the two `ignore` blocks in `.github/dependabot.yml`. Minor, patch, and digest updates still arrive. Remove an entry when you move to that major.
 
 #### Generators
 
