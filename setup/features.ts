@@ -249,6 +249,11 @@ export const features = {
             reason:
               "effect (ReDoS in Schema.TemplateLiteral): @prisma/config 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, to read its own config file",
           },
+          {
+            cve: "CVE-2026-139877",
+            reason:
+              "mysql2 (SQL injection when the MySQL server runs in NO_BACKSLASH_ESCAPES mode): prisma 7.10.1, the newest Prisma 7, pins the affected version. Only the Prisma CLI uses it, and only for MySQL databases; this project uses PostgreSQL",
+          },
         ],
         env: databaseEnv,
         scripts: {
@@ -355,10 +360,13 @@ export const features = {
     options: {
       railway: {
         label: "Railway",
-        hint: "adds railway.json (migrations before deploy, readiness health check)",
-        paths: ["railway.json"],
-        scripts: { deploy: "railway up" },
+        hint: "adds .railway/railway.ts (Dockerfile build, migrations before deploy, health check)",
+        paths: [".railway", "test/railway.test.ts"],
+        // Types for .railway/railway.ts; the Railway CLI also loads it to read that file
+        devDependencies: ["railway"],
+        scripts: { deploy: "railway up", "deploy:config": "railway config apply" },
         nextSteps: [
+          "Railway: railway link, then pnpm deploy:config to create the service and apply .railway/railway.ts",
           // biome-ignore lint/suspicious/noTemplateCurlyInString: Railway reference variable syntax
           "Railway: add a Postgres service and set DATABASE_URL=${{Postgres.DATABASE_URL}}",
           "Railway: set REAL_IP_HEADER=x-real-ip and CORS_ORIGINS to your frontend URL",

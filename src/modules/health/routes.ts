@@ -58,7 +58,9 @@ const healthRoutes: FastifyPluginAsyncZod<HealthRoutesOptions> = async (fastify,
     handler: healthCheckHandler,
   });
 
-  // Readiness: dependencies are reachable. Point load balancer / Railway health checks here.
+  // Readiness: dependencies are reachable. Point a load balancer here, so it stops routing to an
+  // instance that cannot reach them. Not for a probe that restarts the app when it fails (Railway's
+  // health check, a Kubernetes liveness probe): use /health there.
   fastify.route({
     method: "GET",
     url: "/health/ready",

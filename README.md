@@ -60,7 +60,7 @@ Type-safe Fastify + TypeScript API.
 - **Redis**: shared rate limits (`src/redis`)
 <!-- @setup-endif -->
 <!-- @setup-if deploy=railway -->
-- **Deploy**: Railway (`railway.json`)
+- **Deploy**: Railway (`.railway/railway.ts`)
 <!-- @setup-endif -->
 
 <!-- @setup-template-only -->
@@ -318,12 +318,39 @@ Multi-stage image on `node:22-alpine` (pinned to a digest, which Dependabot upda
 
 ### Railway
 
+Railway's settings for the service are in `.railway/railway.ts`. Railway does not read that file when it deploys; the Railway CLI applies it:
+
+```bash
+railway login && railway link   # once: choose the project and environment
+pnpm deploy:config              # railway config apply: shows what would change, then asks
+pnpm run deploy                 # railway up, or connect the GitHub repository to the service
+```
+
+If the CLI does not know `railway config`, update it. `railway.json` is no longer read for new services, and stops being read for every service on 2027-01-01.
+
+What the file sets for the `api` service (rename it there if yours has another name):
+
+- **Build**: the `Dockerfile`, the image CI tests. Railway builds with it whenever the repository has one.
 <!-- @setup-if orm!=none -->
-`railway.json` builds with Railpack, runs `pnpm db:migrate:deploy` before each deploy, health-checks `/api/health/ready`, and drains for 10 seconds. Set `REAL_IP_HEADER=x-real-ip`, `CORS_ORIGINS`, and `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
+- **Migrations**: `pnpm db:migrate:deploy` runs in the new image before it replaces the old one. A failed migration stops the deploy.
 <!-- @setup-endif -->
-<!-- @setup-if orm=none -->
-`railway.json` builds with Railpack, health-checks `/api/health/ready`, and drains for 10 seconds. Set `REAL_IP_HEADER=x-real-ip` and `CORS_ORIGINS`.
+- **Health check**: `/api/health`. Railway keeps checking after the deploy and restarts a replica that fails, so this is liveness: with `/api/health/ready`, a database outage would restart the API again and again.
+- **Shutdown**: 15 seconds between SIGTERM and SIGKILL, above `SHUTDOWN_TIMEOUT_SECONDS` (10).
+
+It manages that one service and no variables: a database, Redis, or bucket added in the dashboard is left alone, and so is every variable. Set the variables in Railway:
+
+- `REAL_IP_HEADER=x-real-ip` and `CORS_ORIGINS`
+<!-- @setup-if orm!=none -->
+- `DATABASE_URL=${{Postgres.DATABASE_URL}}`
 <!-- @setup-endif -->
+<!-- @setup-if redis=redis -->
+- `REDIS_URL=${{Redis.REDIS_URL}}`
+<!-- @setup-endif -->
+<!-- @setup-if storage=local -->
+- Local file storage needs a volume mounted at `/app/uploads`. The image runs as the `node` user, which cannot write to a Railway volume, so also set `RAILWAY_RUN_UID=0` (the app then runs as root), or use S3-compatible storage (Railway Buckets).
+<!-- @setup-endif -->
+
+Inside a monorepo the image is built from the workspace root and has no pnpm: in `.railway/railway.ts` add `dockerfilePath: "<path to this project>/Dockerfile"` next to `builder`, and replace the pre-deploy command with the migrate command from the Dockerfile's header.
 <!-- @setup-endif -->
 
 <!-- @setup-if orm!=none -->

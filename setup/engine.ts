@@ -640,13 +640,6 @@ export const planSelection = async (
     );
   }
 
-  // Without a database there are no migrations to run before deploy
-  if (selection.orm === "none" && exists("railway.json")) {
-    const railway = JSON.parse(await read("railway.json")) as { deploy?: Record<string, unknown> };
-    delete railway.deploy?.preDeployCommand;
-    pending.set("railway.json", `${JSON.stringify(railway, null, 2)}\n`);
-  }
-
   // Inside a pnpm workspace the image is built from the workspace root, where the lockfile is.
   // Docker reads `<Dockerfile>.dockerignore` for that context instead of the project's .dockerignore.
   if (options.workspaceAppDir && exists(MONOREPO_DOCKERFILE)) {

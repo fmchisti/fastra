@@ -9,6 +9,7 @@ src/generated
 .vscode
 .githooks
 .claude
+.railway
 .env
 .env.*
 !.env.example

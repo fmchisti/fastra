@@ -24,11 +24,24 @@ updates:
       production:
         dependency-type: production
         update-types: [minor, patch]
+    # Majors that need a deliberate migration, not a weekly pull request. Remove an entry to take one.
+    ignore:
+      # Types follow the Node.js major in .nvmrc and the Dockerfiles
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # A new major changes compiler behaviour: upgrade by hand and run `pnpm setup:verify`
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   # Base image digests in Dockerfile and Dockerfile.monorepo
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    # Stay on the Node.js major in .nvmrc; digest updates of that tag still arrive.
+    # Raise the bound when moving to a newer major.
+    ignore:
+      - dependency-name: "node"
+        versions: [">= 23"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
