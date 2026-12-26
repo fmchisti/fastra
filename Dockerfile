@@ -24,12 +24,23 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack install
 # Download packages using only the lockfile, so this layer is cached until dependencies change
+# @setup-if deploy!=railway
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm fetch
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --offline
 RUN pnpm build
 # Drop dev dependencies (keeps generated clients and engines already installed)
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store CI=true pnpm prune --prod --ignore-scripts
+# @setup-endif
+# @setup-if deploy=railway
+# No cache mounts: Railway accepts one only with an id that names the service (s/<service id>-<path>)
+RUN pnpm fetch
+COPY . .
+RUN pnpm install --frozen-lockfile --offline
+RUN pnpm build
+# Drop dev dependencies (keeps generated clients and engines already installed)
+RUN CI=true pnpm prune --prod --ignore-scripts
+# @setup-endif
 
 # ---------------------------------------------------------------------------
 FROM base AS runtime
