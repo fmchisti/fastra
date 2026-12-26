@@ -157,7 +157,7 @@ The files module (`/api/files`) generates keys as `<userId>/<uuid>.<ext>`, allow
 ### Local disk
 
 - Env: `LOCAL_STORAGE_DIR` (default `./uploads`)
-- For development or a single server with a persistent disk. Containers and Railway have ephemeral filesystems unless you attach a volume.
+- For development or a single server with a persistent disk. Containers and Railway have ephemeral filesystems unless you attach a volume. On Railway, mount the volume at `/app/uploads` and set `RAILWAY_RUN_UID=0`: the image runs as the `node` user, which cannot write to a Railway volume.
 - No presigned uploads (`/api/files/upload-url` returns 501).
 <!-- @setup-endif -->
 

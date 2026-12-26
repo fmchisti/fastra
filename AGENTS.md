@@ -276,9 +276,9 @@ It creates every file below with one example call, registers them at the `// @ge
 <!-- @setup-endif -->
 <!-- @setup-if deploy=railway -->
 <!-- @setup-if orm!=none -->
-- `railway.json`: runs `pnpm db:migrate:deploy` before deploy and health-checks `/api/health/ready`
+- `.railway/railway.ts`: Railway settings for the service (Dockerfile build, `pnpm db:migrate:deploy` before deploy, health check on `/api/health`). Railway does not read it on deploy: apply a change with `pnpm deploy:config`
 <!-- @setup-endif -->
 <!-- @setup-if orm=none -->
-- `railway.json`: builds, starts, and health-checks `/api/health/ready`
+- `.railway/railway.ts`: Railway settings for the service (Dockerfile build, health check on `/api/health`). Railway does not read it on deploy: apply a change with `pnpm deploy:config`
 <!-- @setup-endif -->
 <!-- @setup-endif -->
