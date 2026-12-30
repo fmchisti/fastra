@@ -8,10 +8,14 @@ import {
   DEFAULT_TEMPLATE,
   fetchTemplate,
   parseCliArgs,
+  recordTemplateCommit,
   shouldSkip,
+  templateCommit,
   templateSource,
   toSafeDirectoryName,
 } from "../src/cli.ts";
+
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
 describe("templateSource", () => {
   it("pins a published build to one commit and leaves an unpublished build on main", () => {
@@ -137,5 +141,37 @@ describe("filesystem", () => {
     const empty = await tempDir();
 
     await expect(fetchTemplate(empty, path.join(empty, "out"), "/")).rejects.toThrow(/no package.json/);
+  });
+
+  it("records the template commit in package.json and leaves the rest as it is", async () => {
+    const target = await tempDir();
+    const pkgPath = path.join(target, "package.json");
+    await writeFile(pkgPath, JSON.stringify({ name: "fastra", version: "1.4.0", scripts: { dev: "tsx" } }));
+
+    await recordTemplateCommit(target, COMMIT);
+
+    expect(JSON.parse(await readFile(pkgPath, "utf8"))).toEqual({
+      name: "fastra",
+      version: "1.4.0",
+      scripts: { dev: "tsx" },
+      fastra: { commit: COMMIT },
+    });
+  });
+});
+
+describe("templateCommit", () => {
+  it("is the commit a pinned build, or --template, names in full", () => {
+    expect(templateCommit(templateSource(COMMIT))).toBe(COMMIT);
+  });
+
+  it.each([
+    ["a branch", "gh:fmchisti/fastra#main"],
+    ["a tag", "gh:fmchisti/fastra#v1.1.0"],
+    ["no ref (an unpublished build)", "gh:fmchisti/fastra"],
+    ["a short commit, which a branch or tag name can also be", "gh:fmchisti/fastra#0123456"],
+    ["a fork, whose commits Fastra does not have", `gh:someone/fastra#${COMMIT}`],
+    ["a local folder", "./fastra"],
+  ])("is unknown for %s", (_case, source) => {
+    expect(templateCommit(source)).toBeUndefined();
   });
 });

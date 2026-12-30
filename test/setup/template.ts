@@ -19,6 +19,7 @@ const FILES: Record<string, string> = {
     2,
   )}\n`,
   "README.md": "# Fastra\n\nA backend template.\n",
+  "CHANGELOG.md": "# Changelog\n\n## 1.0.0\n",
   "AGENTS.md": [
     "# AGENTS.md",
     "<!-- @setup-template-only -->",
